@@ -38,14 +38,14 @@ struct QQMusicLyricsClient {
         let query = "\(title) \(artist)".trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return .notFound }
 
-        guard let songmid = await searchSongMid(query: query, title: title, artist: artist) else {
+        guard let songmid = try await searchSongMid(query: query, title: title, artist: artist) else {
             return .notFound
         }
 
-        return await downloadLyrics(songmid: songmid)
+        return try await downloadLyrics(songmid: songmid)
     }
 
-    private func searchSongMid(query: String, title: String, artist: String) async -> String? {
+    private func searchSongMid(query: String, title: String, artist: String) async throws -> String? {
         var components = URLComponents(string: "https://c.y.qq.com/soso/fcgi-bin/client_search_cp")!
         components.queryItems = [
             URLQueryItem(name: "p", value: "1"),
@@ -78,7 +78,7 @@ struct QQMusicLyricsClient {
         return nil
     }
 
-    private func downloadLyrics(songmid: String) async -> LyricsFetchResult {
+    private func downloadLyrics(songmid: String) async throws -> LyricsFetchResult {
         var components = URLComponents(string: "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg")!
         components.queryItems = [
             URLQueryItem(name: "songmid", value: songmid),
