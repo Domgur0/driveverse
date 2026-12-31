@@ -171,10 +171,17 @@ enum PiPLyricsRenderer {
         )
         guard status == noErr, let sample else { return nil }
 
-        let attachments: [CMSampleBufferAttachmentKey: CFTypeRef] = [
-            kCMSampleAttachmentKey_DisplayImmediately: kCFBooleanTrue,
-        ]
-        CMSampleBufferSetAttachments(sample, attachmentArray: attachments, attachmentMode: .shouldPropagate)
+        // Mark the frame to display immediately. (The C dictionary setter is
+        // used because CMSampleBufferSetAttachments isn't exposed to Swift.)
+        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true),
+           CFArrayGetCount(attachments) > 0 {
+            let dictionary = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            CFDictionarySetValue(
+                dictionary,
+                Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
+                Unmanaged.passUnretained(kCFBooleanTrue).toOpaque()
+            )
+        }
         return sample
     }
 }
@@ -338,10 +345,10 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
         guard let layer = hostView?.sampleBufferLayer else { return }
         guard let buffer = PiPLyricsRenderer.render(content),
               let sample = PiPLyricsRenderer.sampleBuffer(from: buffer) else { return }
-        if layer.status == .failed {
-            layer.flush()
+        if layer.sampleBufferRenderer.status == .failed {
+            layer.sampleBufferRenderer.flush()
         }
-        layer.enqueue(sample)
+        layer.sampleBufferRenderer.enqueueSampleBuffer(sample)
     }
 
     private func finish() {
