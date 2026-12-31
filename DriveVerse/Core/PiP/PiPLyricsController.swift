@@ -1,9 +1,8 @@
+#if os(iOS)
 import Foundation
 import AVFoundation
 import AVKit
 import UIKit
-
-#if os(iOS)
 
 /// What the Picture-in-Picture window shows for the current playback state.
 struct PiPLyricsContent: Equatable {
@@ -429,6 +428,12 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
     }
 
     nonisolated func pictureInPictureControllerShouldProhibitBackgroundAudioPlayback(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) -> Bool {
+        false
+    }
+
+    nonisolated func pictureInPictureControllerIsPlaybackPaused(
         _ pictureInPictureController: AVPictureInPictureController
     ) -> Bool {
         false
