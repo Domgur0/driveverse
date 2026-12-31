@@ -56,3 +56,25 @@ import Testing
         #expect(s == "song|artist|-1")
     }
 }
+
+@Suite struct LyricsMatcherVariantTests {
+    @Test func traditionalConvertsToSimplified() {
+        #expect(LyricsMatcher.simplified("周杰倫") == "周杰伦")
+        #expect(LyricsMatcher.simplified("愛") == "爱")
+        #expect(LyricsMatcher.simplified("Hello") == "Hello")
+    }
+
+    @Test func searchVariantsPreferSameScriptFirst() {
+        let variants = LyricsMatcher.searchVariants(title: "周杰倫", artist: "方文山")
+        #expect(variants.first?.title == "周杰倫")
+        #expect(variants.first?.artist == "方文山")
+        #expect(variants.contains { $0.title == "周杰伦" && $0.artist == "方文山" })
+        #expect(variants.last?.title == "周杰伦")
+        #expect(variants.last?.artist == "方文山")
+    }
+
+    @Test func searchVariantsDedupeWhenNothingChanges() {
+        let variants = LyricsMatcher.searchVariants(title: "Hello", artist: "Adele")
+        #expect(variants.count == 1)
+    }
+}

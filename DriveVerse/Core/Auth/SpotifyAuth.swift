@@ -112,6 +112,46 @@ final class KeychainTokenStore: TokenStore {
     }
 }
 
+/// Keychain storage for the optional Spotify Web Player credential
+/// (`sp_dc` cookie or a `BQ…` bearer token) used only by the Spotify lyrics
+/// provider. The official Web API has no lyrics endpoint, so this is the
+/// only way to read Spotify's own synced lyrics.
+final class SpotifyWebCookieStore {
+    private let service = "com.praveetgupta.driveverse.spotify-web"
+    private let account = "sp_dc"
+
+    private var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    func load() -> String? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func save(_ cookie: String) {
+        guard let data = cookie.data(using: .utf8) else { return }
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    func clear() {
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
 // MARK: - Token endpoint client
 
 enum SpotifyAuthError: Error, Equatable {

@@ -9,6 +9,7 @@ private let playingFixture = Data("""
   "is_playing": true,
   "currently_playing_type": "track",
   "item": {
+    "id": "track123",
     "name": "Blinding Lights",
     "duration_ms": 200040,
     "artists": [{"name": "The Weeknd"}, {"name": "Guest Artist"}],
@@ -25,7 +26,7 @@ private let playingFixture = Data("""
         #expect(state == NowPlayingState(
             title: "Blinding Lights", artist: "The Weeknd", album: "After Hours",
             durationMs: 200_040, positionMs: 44_120,
-            isPlaying: true, source: .spotify, capturedAt: at
+            isPlaying: true, source: .spotify, spotifyTrackID: "track123", capturedAt: at
         ))
     }
 

@@ -1,0 +1,5 @@
+/* Simplified Chinese (zh-Hans) Info.plist strings for DriveVerse. */
+
+"NSAppleMusicUsageDescription" = "DriveVerse 会读取 Apple Music 当前播放的曲目，以获取并显示同步歌词。它绝不会播放或修改你的音乐。";
+"NSLocationWhenInUseUsageDescription" = "驾驶模式使用低功耗定位会话让应用在后台保持运行，从而使 CarPlay 和锁屏上的歌词持续更新。位置信息会立即丢弃，绝不会离开设备。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "允许「始终」后，CarPlay 自动化可以在你上车时自动开启驾驶模式。位置信息会立即丢弃，绝不会离开设备。";

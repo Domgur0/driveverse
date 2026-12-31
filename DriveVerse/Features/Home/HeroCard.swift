@@ -4,6 +4,8 @@ import SwiftUI
 struct HeroCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(AppModel.showTranslationKey) private var showTranslation = true
+    @AppStorage(AppModel.showRomanizationKey) private var showRomanization = false
 
     var body: some View {
         NavigationLink {
@@ -91,6 +93,22 @@ struct HeroCard: View {
             Text("♪ " + (model.position?.currentLine ?? ""))
                 .font(.title3.weight(.semibold))
                 .lineLimit(accessibility ? 3 : 2)
+            if showRomanization,
+               let romanization = model.position?.currentRomanization,
+               !romanization.isEmpty {
+                Text(romanization)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(accessibility ? 2 : 1)
+            }
+            if showTranslation,
+               let translation = model.position?.currentTranslation,
+               !translation.isEmpty {
+                Text(translation)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(accessibility ? 2 : 1)
+            }
             if let next = model.position?.nextLine {
                 Text(next)
                     .foregroundStyle(.white.opacity(0.6))

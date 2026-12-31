@@ -3,17 +3,66 @@ import Foundation
 struct LRCLine: Equatable, Hashable {
     let timeMs: Int
     let text: String
+    /// Aligned translation line, when the lyrics source returned one.
+    let translation: String?
+    /// Aligned romanization line (pinyin / romaji), when available.
+    let romanization: String?
+
+    init(timeMs: Int, text: String, translation: String? = nil, romanization: String? = nil) {
+        self.timeMs = timeMs
+        self.text = text
+        self.translation = translation
+        self.romanization = romanization
+    }
 }
 
 /// Pure LRC parser. No I/O, no state — heavily unit-tested.
 enum LRCParser {
+    /// A translation timestamp must be within this many milliseconds of the
+    /// main line's timestamp to be attached to it.
+    static let translationToleranceMs = 120
+
     /// Parses LRC text into time-sorted, non-empty lyric lines.
     ///
     /// Supports multiple timestamp tags per line (`[00:10.00][00:45.00]Chorus`),
     /// `[mm:ss]`, `[mm:ss.x]`–`[mm:ss.xxx]`, and `[mm:ss:xx]` timestamps, and the
     /// `[offset:±ms]` tag (positive offset shifts lyrics earlier, per LRC
     /// convention). Metadata tags (`[ar:]`, `[ti:]`, `[al:]`, …) are ignored.
-    static func parse(_ raw: String) -> [LRCLine] {
+    ///
+    /// When `translationRaw` / `romanizationRaw` are provided (the provider's
+    /// aligned tracks), each line gets the nearest entry within ±120 ms.
+    static func parse(
+        _ raw: String, translationRaw: String? = nil, romanizationRaw: String? = nil
+    ) -> [LRCLine] {
+        let lines = parseTimed(raw)
+        let translations = parseTimed(translationRaw ?? "", useOffsetTag: false)
+        let romanizations = parseTimed(romanizationRaw ?? "", useOffsetTag: false)
+        guard !translations.isEmpty || !romanizations.isEmpty else { return lines }
+
+        return lines.map { line in
+            LRCLine(
+                timeMs: line.timeMs,
+                text: line.text,
+                translation: nearestText(in: translations, to: line),
+                romanization: nearestText(in: romanizations, to: line)
+            )
+        }
+    }
+
+    private static func nearestText(in track: [LRCLine], to line: LRCLine) -> String? {
+        guard !track.isEmpty else { return nil }
+        let nearest = track.min { abs($0.timeMs - line.timeMs) < abs($1.timeMs - line.timeMs) }
+        return nearest.flatMap { candidate -> String? in
+            guard abs(candidate.timeMs - line.timeMs) <= translationToleranceMs,
+                  candidate.text != line.text else { return nil }
+            return candidate.text
+        }
+    }
+
+    /// Parses timestamped text into time-sorted lines. `useOffsetTag` controls
+    /// whether a `[offset:]` tag in this document shifts its timestamps (the
+    /// translation track is merged by raw timestamp, so it must not).
+    private static func parseTimed(_ raw: String, useOffsetTag: Bool = true) -> [LRCLine] {
         var offsetMs = 0
         var entries: [(timeMs: Int, text: String)] = []
 
@@ -28,7 +77,7 @@ enum LRCParser {
                 rest = rest[rest.index(after: close)...]
                 if let ms = timestampMs(tag) {
                     times.append(ms)
-                } else if let offset = offsetValue(tag) {
+                } else if useOffsetTag, let offset = offsetValue(tag) {
                     offsetMs = offset
                 }
                 // else: metadata tag — ignore

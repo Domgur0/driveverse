@@ -1,0 +1,52 @@
+name: Unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unsigned-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show toolchain
+        run: xcodebuild -version
+
+      - name: Use the example Spotify secrets
+        run: cp DriveVerse/Resources/Secrets.example.plist DriveVerse/Resources/Secrets.plist
+
+      - name: Archive (unsigned)
+        run: >-
+          xcodebuild archive
+          -project DriveVerse.xcodeproj
+          -scheme DriveVerse
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath "$RUNNER_TEMP/DriveVerse.xcarchive"
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          APP="$RUNNER_TEMP/DriveVerse.xcarchive/Products/Applications/DriveVerse.app"
+          test -d "$APP/PlugIns/DriveVerseWidgets.appex"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qry DriveVerse-unsigned.ipa Payload
+          ls -lh DriveVerse-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DriveVerse-unsigned-ipa
+          path: ${{ runner.temp }}/DriveVerse-unsigned.ipa
+          retention-days: 30

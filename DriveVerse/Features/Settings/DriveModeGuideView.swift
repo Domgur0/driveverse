@@ -59,17 +59,15 @@ struct DriveModeGuideView: View {
 #endif
     }
 
-    private func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text)) ?? AttributedString(text)
-    }
-
-    private func step(number: Int, _ text: String) -> some View {
+    private func step(number: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(number)")
                 .font(.subheadline.bold())
                 .foregroundStyle(Night.softViolet)
                 .frame(width: 20)
-            Text(markdown(text))
+            // Text(LocalizedStringKey) renders the inline Markdown (**bold**)
+            // from the localized string, so the steps keep their emphasis.
+            Text(text)
                 .font(.subheadline)
         }
     }

@@ -98,3 +98,61 @@ import Testing
         #expect(LRCParser.parse("[ar:Nobody]") == [])
     }
 }
+
+@Suite struct LRCParserTranslationTests {
+    @Test func translationMergedByNearestTimestamp() {
+        let main = """
+        [00:01.00]Hello
+        [00:05.00]World
+        """
+        let translation = """
+        [00:01.05]你好
+        [00:05.00]世界
+        """
+        let lines = LRCParser.parse(main, translationRaw: translation)
+        #expect(lines[0].translation == "你好")
+        #expect(lines[1].translation == "世界")
+    }
+
+    @Test func translationBeyondToleranceIsDropped() {
+        let lines = LRCParser.parse("[00:10.00]Hello", translationRaw: "[00:10.50]你好")
+        #expect(lines[0].translation == nil)
+    }
+
+    @Test func translationEqualOrEmptyIsDropped() {
+        let lines = LRCParser.parse("[00:10.00]Hello", translationRaw: "[00:10.00]Hello\n[00:10.00]")
+        #expect(lines[0].translation == nil)
+    }
+
+    @Test func translationIgnoresOffsetTag() {
+        let lines = LRCParser.parse("[offset:100]\n[00:10.00]Hello", translationRaw: "[offset:100]\n[00:10.00]你好")
+        #expect(lines[0].timeMs == 9_900)
+        #expect(lines[0].translation == "你好")
+    }
+}
+
+@Suite struct LRCParserRomanizationTests {
+    @Test func romanizationMergedByNearestTimestamp() {
+        let main = """
+        [00:01.00]你好
+        [00:05.00]世界
+        """
+        let romanization = """
+        [00:01.00]ni hao
+        [00:05.00]shi jie
+        """
+        let lines = LRCParser.parse(main, romanizationRaw: romanization)
+        #expect(lines[0].romanization == "ni hao")
+        #expect(lines[1].romanization == "shi jie")
+    }
+
+    @Test func translationAndRomanizationCoexist() {
+        let lines = LRCParser.parse(
+            "[00:10.00]你好",
+            translationRaw: "[00:10.00]Hello",
+            romanizationRaw: "[00:10.00]ni hao"
+        )
+        #expect(lines[0].translation == "Hello")
+        #expect(lines[0].romanization == "ni hao")
+    }
+}

@@ -158,3 +158,38 @@ private func state(
         #expect(engine.positionSubject.value == nil)
     }
 }
+
+@Suite struct SyncEngineOffsetTests {
+    private let lines = [
+        LRCLine(timeMs: 10_000, text: "First", translation: "第一"),
+        LRCLine(timeMs: 20_000, text: "Second", translation: nil),
+    ]
+
+    @Test func positiveOffsetShowsLyricsEarlier() {
+        let plain = SyncEngine.position(atMs: 9_500, lines: lines, durationMs: 60_000, isPlaying: true)
+        #expect(plain.lineIndex == nil)
+        let shifted = SyncEngine.position(
+            atMs: 9_500, lines: lines, durationMs: 60_000, isPlaying: true, offsetMs: 500
+        )
+        #expect(shifted.lineIndex == 0)
+        #expect(shifted.currentLine == "First")
+        #expect(shifted.currentTranslation == "第一")
+        #expect(shifted.nextLine == "Second")
+        #expect(shifted.nextTranslation == nil)
+    }
+
+    @Test func negativeOffsetShowsLyricsLater() {
+        let shifted = SyncEngine.position(
+            atMs: 10_200, lines: lines, durationMs: 60_000, isPlaying: true, offsetMs: -500
+        )
+        #expect(shifted.lineIndex == nil)
+    }
+
+    @Test func offsetDoesNotChangeReportedPositionOrTrackProgress() {
+        let pos = SyncEngine.position(
+            atMs: 15_000, lines: lines, durationMs: 60_000, isPlaying: true, offsetMs: 500
+        )
+        #expect(pos.positionMs == 15_000)
+        #expect(abs(pos.trackProgress - 0.25) < 0.0001)
+    }
+}

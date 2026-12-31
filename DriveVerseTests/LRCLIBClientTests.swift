@@ -161,7 +161,8 @@ extension HTTPStubbedTests {
             .appendingPathComponent("driveverse-tests-\(UUID().uuidString)")
         let service = LyricsService(
             client: LRCLIBClient(session: StubURLProtocol.makeSession()),
-            cache: LyricsCache(directory: dir)
+            cache: LyricsCache(directory: dir),
+            overrideStore: LyricsOverrideStore(fileURL: dir.appendingPathComponent("overrides.json"))
         )
         let state = NowPlayingState(
             title: "Song", artist: "Artist", album: "Album",
@@ -169,13 +170,42 @@ extension HTTPStubbedTests {
             isPlaying: true, source: .spotify, capturedAt: Date()
         )
 
-        let first = try await service.lyrics(for: state)
-        #expect(first == .synced("[00:01.00]Hello world"))
+        // Pin the provider order to LRCLIB so the stub session is the only
+        // network involved (the default order would race other providers).
+        let first = await service.fetchOutcome(for: state, overrideOrder: [.lrclib])
+        #expect(first.result == .synced("[00:01.00]Hello world"))
         #expect(StubURLProtocol.requests.count == 1)
 
-        let second = try await service.lyrics(for: state)
-        #expect(second == first)
+        let second = await service.fetchOutcome(for: state, overrideOrder: [.lrclib])
+        #expect(second.result == first.result)
         #expect(StubURLProtocol.requests.count == 1) // no extra network hit
+
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test func failedProviderAttemptIsRecordedInDiagnostics() async {
+        StubURLProtocol.reset { _ in (500, Data()) }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("driveverse-diag-\(UUID().uuidString)")
+        let diagnostics = LyricsDiagnosticsStore()
+        let service = LyricsService(
+            client: LRCLIBClient(session: StubURLProtocol.makeSession()),
+            cache: LyricsCache(directory: dir),
+            overrideStore: LyricsOverrideStore(fileURL: dir.appendingPathComponent("overrides.json")),
+            diagnostics: diagnostics
+        )
+        let state = NowPlayingState(
+            title: "Song", artist: "Artist", album: nil, durationMs: 200_000,
+            positionMs: 0, isPlaying: true, source: .spotify, capturedAt: Date()
+        )
+        let outcome = await service.fetchOutcome(for: state, overrideOrder: [.lrclib])
+        #expect(outcome.result == .notFound)
+
+        let attempts = diagnostics.snapshot()
+        #expect(attempts.count == 1)
+        #expect(attempts.first?.provider == .lrclib)
+        #expect(attempts.first?.outcome == .failed)
+        #expect(attempts.first?.detail == "HTTP 500")
 
         try? FileManager.default.removeItem(at: dir)
     }

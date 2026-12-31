@@ -26,6 +26,12 @@ final class AppModel: ObservableObject {
 
     static let pollIntervalKey = "spotifyPollInterval"
     static let sourcePinKey = "sourcePin"
+    /// UserDefaults key for the "show lyric translation" toggle.
+    static let showTranslationKey = "showTranslation"
+    /// UserDefaults key for the "show lyric romanization" toggle.
+    static let showRomanizationKey = "showRomanization"
+    /// UserDefaults key for the Picture-in-Picture floating lyrics toggle.
+    static let pipLyricsEnabledKey = "pipLyricsEnabled"
 
     private static let log = Logger(subsystem: "com.praveetgupta.driveverse", category: "pipeline")
 
@@ -33,6 +39,17 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var nowPlaying: NowPlayingState?
     @Published private(set) var lyricsState: LyricsDisplayState = .idle
+    /// Which provider served the lyrics currently on screen (nil when from
+    /// cache or when nothing was found) — shown in the lyrics screen toolbar.
+    @Published private(set) var activeLyricsSourceDescription: String?
+    /// Providers that were queried for the current track, in attempt order.
+    @Published private(set) var attemptedLyricsProviders: [LyricsProvider] = []
+    /// True when the current track's lyrics come from a manual override.
+    @Published private(set) var hasLyricsOverride = false
+    /// Recent per-provider lookup attempts, for the diagnostics page.
+    @Published private(set) var lyricsDiagnostics: [LyricsProviderAttempt] = []
+    /// True while the Picture-in-Picture floating lyrics window is showing.
+    @Published private(set) var isPiPActive = false
     @Published private(set) var position: LyricsPosition?
     @Published private(set) var appleMusicAuth: MediaAuthStatus = .unknown
     @Published private(set) var spotifyConnected = false
@@ -68,6 +85,7 @@ final class AppModel: ObservableObject {
     private let appleSource: AppleMusicSource
     private let liveActivity = LiveActivityController()
     private let backgroundKeeper = BackgroundKeeper()
+    private let pipLyrics = PiPLyricsController()
 #endif
     private let coordinator: NowPlayingCoordinator
     private let syncEngine = SyncEngine()
@@ -113,6 +131,7 @@ final class AppModel: ObservableObject {
             pin: savedPin.flatMap(SourcePin.init(rawValue:)) ?? .auto
         )
 
+        syncEngine.offsetMs = LyricOffset.stored
         wire()
 
 #if os(iOS)
@@ -122,6 +141,22 @@ final class AppModel: ObservableObject {
                 self?.driveMode = false
             }
         }
+        pipLyrics.onActiveChanged = { [weak self] active in
+            Task { @MainActor in
+                guard let self else { return }
+                self.isPiPActive = active
+                // Closing the PiP window by its X button also turns the
+                // Settings toggle off, so state never drifts.
+                UserDefaults.standard.set(active, forKey: Self.pipLyricsEnabledKey)
+            }
+        }
+        pipLyrics.onError = { [weak self] message in
+            Task { @MainActor in
+                guard let self else { return }
+                self.errorMessage = message
+                UserDefaults.standard.set(false, forKey: Self.pipLyricsEnabledKey)
+            }
+        }
 #endif
     }
 
@@ -129,6 +164,11 @@ final class AppModel: ObservableObject {
         guard !started else { return }
         started = true
         refreshLiveActivityFlags()
+#if os(iOS)
+        if pipLyricsEnabled && !isPiPActive {
+            startPiP()
+        }
+#endif
 #if DEBUG
         guard !DemoMode.isEnabled else {
             // Demo mode never touches the real sources — no media prompt, no
@@ -151,6 +191,11 @@ final class AppModel: ObservableObject {
     func foregroundResync() {
         guard started else { return }
         refreshLiveActivityFlags()
+#if os(iOS)
+        if pipLyricsEnabled && !isPiPActive {
+            startPiP()
+        }
+#endif
 #if DEBUG
         guard !DemoMode.isEnabled else { return }
 #endif
@@ -201,9 +246,9 @@ final class AppModel: ObservableObject {
             try await spotifyAuth.connect()
             errorMessage = nil
         } catch SpotifyAuthError.missingClientID {
-            errorMessage = "No Spotify client ID. Copy Secrets.example.plist to Secrets.plist and fill in your ID."
+            errorMessage = String(localized: "No Spotify client ID. Copy Secrets.example.plist to Secrets.plist and fill in your ID.", locale: AppLanguage.currentLocale)
         } catch {
-            errorMessage = "Spotify connection failed. Try again."
+            errorMessage = String(localized: "Spotify connection failed. Try again.", locale: AppLanguage.currentLocale)
         }
     }
 #endif
@@ -220,8 +265,103 @@ final class AppModel: ObservableObject {
         fetchLyrics(for: state)
     }
 
+    // MARK: Manual lyrics / timing settings
+
+    /// Queries every enabled provider for a manual lyrics correction.
+    func searchLyricsCandidates(title: String, artist: String) async -> [LyricsCandidate] {
+        await lyricsService.searchCandidates(
+            title: title, artist: artist, durationMs: nowPlaying?.durationMs
+        )
+    }
+
+    /// Saves a manual override for the current track and reloads its lyrics.
+    func applyLyricsOverride(_ result: LyricsFetchResult, providerName: String) {
+        guard let state = nowPlaying else { return }
+        lyricsService.setOverride(result, providerName: providerName, for: state)
+        retryLyrics()
+    }
+
+    /// Drops the current track's manual override and refetches automatically.
+    func clearLyricsOverride() {
+        guard let state = nowPlaying else { return }
+        lyricsService.clearOverride(for: state)
+        retryLyrics()
+    }
+
+    /// Applies a new global lyric timing offset immediately.
+    func setLyricOffset(_ ms: Int) {
+        let normalized = LyricOffset.normalize(ms)
+        UserDefaults.standard.set(normalized, forKey: LyricOffset.storageKey)
+        syncEngine.offsetMs = normalized
+        syncEngine.tick()
+    }
+
+    /// Applies the translation-display toggle and refreshes the Live Activity.
+    func setShowTranslation(_ show: Bool) {
+        UserDefaults.standard.set(show, forKey: Self.showTranslationKey)
+        syncEngine.tick()
+    }
+
+    /// Applies the romanization-display toggle and refreshes the current line.
+    func setShowRomanization(_ show: Bool) {
+        UserDefaults.standard.set(show, forKey: Self.showRomanizationKey)
+        syncEngine.tick()
+    }
+
+    /// Turns the Picture-in-Picture floating lyrics window on or off.
+    func setPiPLyricsEnabled(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Self.pipLyricsEnabledKey)
+#if os(iOS)
+        if enabled {
+            startPiP()
+        } else {
+            pipLyrics.stop()
+        }
+#endif
+    }
+
+#if os(iOS)
+    private var pipLyricsEnabled: Bool {
+        UserDefaults.standard.object(forKey: Self.pipLyricsEnabledKey) as? Bool ?? false
+    }
+
+    private func currentPiPContent() -> PiPLyricsContent {
+        let showTranslation = UserDefaults.standard.object(forKey: Self.showTranslationKey) as? Bool ?? true
+        return PiPLyricsContent.make(
+            state: nowPlaying, position: position, showTranslation: showTranslation
+        )
+    }
+
+    private func startPiP() {
+        guard pipLyrics.start() else {
+            UserDefaults.standard.set(false, forKey: Self.pipLyricsEnabledKey)
+            return
+        }
+        pipLyrics.update(currentPiPContent())
+    }
+#endif
+
+    func clearLyricsDiagnostics() {
+        lyricsService.clearDiagnostics()
+        lyricsDiagnostics = []
+    }
+
+    /// Called after importing a settings backup: re-read persisted settings
+    /// that are mirrored into long-lived objects and refetch the current track.
+    func reloadSettingsAfterImport() {
+        syncEngine.offsetMs = LyricOffset.stored
+        syncEngine.tick()
+        clearLyricsCache()
+        retryLyrics()
+    }
+
     func clearLyricsCache() {
         lyricsService.clearCache()
+    }
+
+    /// All manual lyric overrides, for settings backup.
+    func lyricsOverrides() -> [String: LyricsOverride] {
+        lyricsService.allOverrides()
     }
 
     // MARK: Wiring
@@ -273,6 +413,9 @@ final class AppModel: ObservableObject {
             lyricsTask?.cancel()
             syncEngine.setLyrics([])
             lyricsState = .idle
+            activeLyricsSourceDescription = nil
+            attemptedLyricsProviders = []
+            hasLyricsOverride = false
             return
         }
 
@@ -294,6 +437,9 @@ final class AppModel: ObservableObject {
         if case .synced = lyricsState { hasSyncedLyrics = true }
         liveActivity.sync(state: nowPlaying, position: position, hasSyncedLyrics: hasSyncedLyrics)
         updateKeepAlive()
+        if pipLyricsEnabled {
+            pipLyrics.update(currentPiPContent())
+        }
 #endif
     }
 
@@ -312,7 +458,7 @@ final class AppModel: ObservableObject {
                 try backgroundKeeper.start()
             } catch {
                 driveMode = false
-                errorMessage = "Drive Mode needs location access to stay alive in the background. Allow it for DriveVerse in Settings → Privacy → Location Services."
+                errorMessage = String(localized: "Drive Mode needs location access to stay alive in the background. Allow it for DriveVerse in Settings → Privacy → Location Services.", locale: AppLanguage.currentLocale)
             }
         } else if !shouldRun && backgroundKeeper.isRunning {
             backgroundKeeper.stop()
@@ -324,6 +470,9 @@ final class AppModel: ObservableObject {
         lyricsTask?.cancel()
         syncEngine.setLyrics([])
         lyricsState = .loading
+        activeLyricsSourceDescription = nil
+        attemptedLyricsProviders = []
+        hasLyricsOverride = false
 
 #if DEBUG
         if DemoMode.isEnabled {
@@ -338,34 +487,58 @@ final class AppModel: ObservableObject {
 
         lyricsTask = Task { [weak self] in
             guard let self else { return }
-            do {
-                let result = try await self.lyricsService.lyrics(for: state)
-                guard !Task.isCancelled else { return }
-                switch result {
-                case .synced(let raw):
-                    let lines = LRCParser.parse(raw).map {
-                        LRCLine(timeMs: $0.timeMs, text: Transliterator.latinized($0.text))
-                    }
-                    if lines.isEmpty {
-                        self.lyricsState = .notFound
-                    } else {
-                        self.lyricsState = .synced(lines)
-                        self.syncEngine.setLyrics(lines)
-                    }
-                case .plain(let text):
-                    self.lyricsState = .plain(Transliterator.latinized(text))
-                case .instrumental:
-                    self.lyricsState = .instrumental
-                case .notFound:
-                    self.lyricsState = .notFound
+            let outcome = await self.lyricsService.fetchOutcome(for: state)
+            guard !Task.isCancelled else { return }
+
+            self.activeLyricsSourceDescription = outcome.result == .notFound ? nil : outcome.sourceDescription
+            self.attemptedLyricsProviders = outcome.attemptedProviders
+            self.hasLyricsOverride = outcome.isManualOverride
+            self.lyricsDiagnostics = self.lyricsService.diagnosticsSnapshot()
+
+            switch outcome.result {
+            case .synced(let doc):
+                // Japanese lyrics stay Japanese as a whole: a pure-kana line
+                // has no Han, so per-line latinization would turn it into
+                // rōmaji. Chinese lines are already kept by Transliterator.
+                let preserveJapanese = Transliterator.containsJapaneseKana(doc.lrc)
+                let lines = LRCParser.parse(
+                    doc.lrc, translationRaw: doc.translation, romanizationRaw: doc.romanization
+                ).map { line -> LRCLine in
+                    let displayText = preserveJapanese ? line.text : Transliterator.latinized(line.text)
+                    // Provider romanization first; otherwise fall back to local
+                    // transliteration when the displayed text is non-Latin
+                    // (pinyin for Chinese, romaji for Japanese).
+                    let romanization: String? = line.romanization ?? (
+                        Transliterator.containsNonLatin(displayText)
+                            ? Transliterator.romanized(displayText)
+                            : nil
+                    )
+                    return LRCLine(
+                        timeMs: line.timeMs,
+                        text: displayText,
+                        translation: line.translation.map {
+                            preserveJapanese ? $0 : Transliterator.latinized($0)
+                        },
+                        romanization: romanization
+                    )
                 }
-            } catch is CancellationError {
-                // superseded by a newer track — nothing to do
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.lyricsState = .failed
-                Self.log.warning("lyrics fetch failed for \(state.title.prefix(12), privacy: .public): \(error.localizedDescription, privacy: .public)")
+                if lines.isEmpty {
+                    self.lyricsState = .notFound
+                } else {
+                    self.lyricsState = .synced(lines)
+                    self.syncEngine.setLyrics(lines)
+                }
+            case .plain(let text):
+                let displayedText = Transliterator.containsJapaneseKana(text)
+                    ? text
+                    : Transliterator.latinized(text)
+                self.lyricsState = .plain(displayedText)
+            case .instrumental:
+                self.lyricsState = .instrumental
+            case .notFound:
+                self.lyricsState = .notFound
             }
+            self.syncLiveActivity()
         }
     }
 }

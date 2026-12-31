@@ -1,0 +1,187 @@
+/* Simplified Chinese (zh-Hans) localization for DriveVerse. */
+
+/* Home */
+"Drive Mode" = "驾驶模式";
+"On — lyrics stay live in the background. Turn it off when you leave the car." = "已开启 — 歌词在后台保持更新。离开车辆后请关闭。";
+"Keeps lyrics updating on CarPlay and the lock screen while the phone is locked. Uses extra battery." = "手机锁屏时仍让 CarPlay 和锁屏上的歌词保持更新。会额外耗电。";
+"Apple Music" = "Apple Music";
+"Ready" = "就绪";
+"Waiting for permission" = "等待授权";
+"Access off" = "未授权";
+"Spotify" = "Spotify";
+"Add a client ID to enable (see README)" = "添加 Client ID 以启用（见 README）";
+"Session expired" = "会话已过期";
+"Reconnect" = "重新连接";
+"Connected" = "已连接";
+"Connect" = "连接";
+"Setup" = "设置";
+"Live Activities are off" = "实时活动已关闭";
+"More Frequent Updates is off" = "「更频繁的更新」已关闭";
+"Apple Music access is off" = "Apple Music 访问权限已关闭";
+"Lyrics can't appear on the lock screen or CarPlay until Live Activities are allowed for DriveVerse." = "在为 DriveVerse 开启实时活动之前，歌词无法显示在锁屏或 CarPlay 上。";
+"Lyrics freeze after about a minute in the background unless Settings → DriveVerse → Live Activities → More Frequent Updates is on." = "除非在「设置 → DriveVerse → 实时活动 → 更频繁的更新」中开启该选项，否则歌词在后台约一分钟后会停止更新。";
+"DriveVerse can't see what's playing in Apple Music." = "DriveVerse 无法读取 Apple Music 当前播放的内容。";
+"Open Settings" = "打开设置";
+"Dismiss" = "关闭";
+
+/* Now playing / lyrics */
+"Full lyrics ›" = "完整歌词 ›";
+"Nothing playing" = "未在播放";
+"Start a song in Apple Music or Spotify — DriveVerse picks it up automatically." = "在 Apple Music 或 Spotify 中播放歌曲 — DriveVerse 会自动识别。";
+"Play a song and lyrics show up here" = "播放歌曲后，歌词会显示在这里";
+"Finding lyrics…" = "正在查找歌词…";
+"Lyrics available (not synced)" = "有歌词（未同步）";
+"Instrumental" = "纯音乐";
+"No lyrics found" = "未找到歌词";
+"Couldn't load lyrics" = "无法加载歌词";
+"Start a song in Apple Music or Spotify." = "在 Apple Music 或 Spotify 中播放歌曲。";
+"Sit back and enjoy." = "放松享受吧。";
+"None of the enabled lyrics sources returned lyrics for this track." = "已启用的歌词来源都没有找到这首歌的歌词。";
+"Tried: %@" = "已尝试：%@";
+"Source: %@" = "来源：%@";
+"Check your connection." = "请检查网络连接。";
+"Try Again" = "重试";
+"Lyrics" = "歌词";
+"Lyrics aren't time-synced for this track" = "这首歌的歌词没有时间轴";
+
+/* Settings */
+"Settings" = "设置";
+"Language" = "语言";
+"Follow System" = "跟随系统";
+"Applies to the DriveVerse interface. System permission prompts and Siri shortcuts follow the system language." = "作用于 DriveVerse 的界面。系统权限弹窗和 Siri 快捷指令仍跟随系统语言。";
+"Preferred source" = "首选来源";
+"Source" = "播放来源";
+"Automatic" = "自动";
+"Automatic prefers Apple Music whenever it's playing (local, exact position), otherwise Spotify. Pin a source to ignore the other." = "「自动」会在 Apple Music 正在播放时优先使用它（本地读取，位置精确），否则使用 Spotify。固定来源后会忽略另一个。";
+"Poll interval" = "轮询间隔";
+"%lld s" = "%lld 秒";
+"Disconnect Spotify" = "断开 Spotify";
+"How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally." = "DriveVerse 向 Spotify 查询当前播放内容的频率。越低响应越快，越高越省电、省 API 配额。两次查询之间，歌词时间在本地推算。";
+"Clear lyrics cache" = "清除歌词缓存";
+"Cache cleared" = "缓存已清除";
+"Lyrics are fetched from the enabled providers and cached on this device for at most 30 days." = "歌词从已启用的来源获取，并在本设备上最多缓存 30 天。";
+"Start automatically with CarPlay" = "连接 CarPlay 时自动开启";
+"Drive Mode & battery" = "驾驶模式与电量";
+"Drive Mode keeps DriveVerse awake in the background using a low-power location session, so lyrics keep updating on CarPlay and the lock screen while you drive. Locations are discarded immediately and never stored. It uses extra battery, so it's opt-in. This approach is fine for a personal sideloaded app but would not pass App Store review." = "驾驶模式通过低功耗定位会话让 DriveVerse 在后台保持运行，从而在驾驶时让 CarPlay 和锁屏上的歌词持续更新。位置信息会立即丢弃，绝不存储。它会额外耗电，因此默认不开启。这种方式适合个人侧载使用，但无法通过 App Store 审核。";
+"Version" = "版本";
+"Lyrics by LRCLIB" = "歌词来源：LRCLIB";
+"Source on GitHub" = "GitHub 源码";
+"About" = "关于";
+"DriveVerse is a personal-use app. Lyrics are fetched from third-party sources for private, non-commercial display. Do not distribute this app without licensed lyrics providers." = "DriveVerse 是一款个人使用的应用。歌词来自第三方来源，仅用于私人、非商业展示。未经授权歌词服务商许可，请勿分发本应用。";
+
+
+/* Lyrics providers (Settings → Lyrics Providers) */
+"Lyrics Providers" = "歌词来源";
+"Parallel Racing (Fastest & Best Synced)" = "并行竞速（最快返回同步歌词）";
+"Reset Provider Priority to Default" = "恢复默认来源顺序";
+"Providers are listed in search order. Tap Edit to drag-reorder, or use the arrow buttons. When Parallel Racing is on, all enabled network providers are queried together — the highest-priority provider that returns synced lyrics wins, and rate-limited sources are only used as a fallback. When it is off, providers are queried one at a time in this order." = "来源按搜索顺序排列。点「编辑」可拖动排序，也可以用箭头按钮调整。开启并行竞速时，所有启用的网络来源同时查询——优先级最高且返回同步歌词的来源胜出，限流来源只作为后备。关闭时按上述顺序逐个查询。";
+"Local .lrc Files" = "本地 .lrc 文件";
+"LyricsPlus (Apple Music)" = "LyricsPlus（Apple Music）";
+"Kugou Music (酷狗音乐)" = "酷狗音乐";
+"QQ Music (QQ音乐)" = "QQ 音乐";
+"LRCLIB" = "LRCLIB";
+"Spotify (Private API)" = "Spotify（私有接口）";
+"NetEase Music" = "网易云音乐";
+"Better Lyrics" = "Better Lyrics";
+"Documents/Lyrics folder on device. Place any .lrc file here for 100% offline match." = "设备上的「文件 → DriveVerse → Lyrics」文件夹。把任意 .lrc 文件放进去即可完全离线匹配。";
+"Proxies Apple Music word-by-word lyrics (highest quality). No key required. Falls back across 3 mirrors." = "代理 Apple Music 逐字歌词（质量最高）。无需密钥，自动回退 3 个镜像。";
+"Public Kugou API. Huge catalog of synced lyrics for J-POP, anime & idols. No key required." = "酷狗公开接口。J-POP、动漫、偶像歌曲的同步歌词库很大，无需密钥。";
+"QQ Music (Tencent). Vast streaming library with synced lyrics for J-POP and Japanese idols. No key required." = "QQ 音乐（腾讯）。曲库庞大，日系流行与日本偶像歌曲的同步歌词齐全，无需密钥。";
+"Active public community API. Excellent for mainstream and western tracks." = "活跃的公共社区接口，欧美主流歌曲覆盖好。";
+"Private spclient API. Official Web API has no lyrics endpoint. Requires sp_dc cookie." = "私有 spclient 接口（官方 Web API 没有歌词接口），需要 sp_dc Cookie 或 Bearer 令牌。";
+"Legacy web search API. Generous catalog; queried as fallback to avoid regional rate-limiting." = "旧版网页搜索接口，曲库较全；作为后备查询以避免地区限流。";
+"Kugou-backed mirror. Requires API key for uncached queries (returns 401 without key)." = "基于酷狗的镜像。未缓存查询需要 API Key（无 Key 返回 401）。";
+"Cache" = "缓存";
+
+/* Spotify Web Player lyrics credentials */
+"Spotify Web Player (Lyrics)" = "Spotify Web Player（歌词）";
+"Spotify Web Token (Bearer BQ...) or sp_dc" = "Spotify Web 令牌（Bearer BQ…）或 sp_dc";
+"Verifying…" = "正在验证…";
+"Save & Verify Token" = "保存并验证令牌";
+"Token valid — signed in as %@." = "令牌有效 — 已登录为 %@。";
+"Token expired — Spotify Web tokens last about an hour. Grab a fresh one from open.spotify.com DevTools." = "令牌已过期 — Spotify Web 令牌约 1 小时后失效，请从 open.spotify.com 的开发者工具重新获取。";
+"Token invalid or not accepted. If you pasted sp_dc, a Web Player bearer token may be required." = "令牌无效或未被接受。如果你粘贴的是 sp_dc，可能需要改用 Web Player 的 Bearer 令牌。";
+"Network error while verifying the token." = "验证令牌时网络出错。";
+"Delete Spotify lyrics credentials" = "删除 Spotify 歌词凭据";
+"Optional. Paste a Spotify Web Player bearer token (starts with BQ…) or an sp_dc cookie to read Spotify's own synced lyrics. Bearer tokens expire after about an hour. Save & Verify checks the token before it is used." = "可选。粘贴 Spotify Web Player 的 Bearer 令牌（以 BQ… 开头）或 sp_dc Cookie，即可读取 Spotify 自己的同步歌词。Bearer 令牌约 1 小时后失效。「保存并验证」会在使用前检查令牌。";
+
+/* Drive Mode guide */
+"Open the **Shortcuts** app → **Automation** → **+**." = "打开 **快捷指令** App → **自动化** → **+**。";
+"Pick **CarPlay** → **Connects** → **Run Immediately** → add the **Start Drive Mode** action." = "选择 **CarPlay** → **连接时** → **立即运行** → 添加 **开始驾驶模式** 操作。";
+"Make a second one: **CarPlay** → **Disconnects** → **Run Immediately** → **Stop Drive Mode**." = "再创建一个：**CarPlay** → **断开连接时** → **立即运行** → **停止驾驶模式**。";
+"Turn it on automatically when you get in" = "上车时自动开启";
+"What it looks like" = "显示效果";
+"Getting in the car starts DriveVerse in the background and puts up the lyrics tile on its own — it shows “♪ Waiting for music…” until you press play. Leaving the car shuts everything down so nothing keeps running in the background." = "上车后，DriveVerse 会在后台启动并自动显示歌词卡片 — 在你按下播放前会显示“♪ 等待音乐…”。离开车辆后一切都会关闭，后台不会继续运行。";
+"Why Drive Mode needs location" = "为什么驾驶模式需要定位";
+"iOS freezes apps a few seconds after the phone locks, which would freeze the lyrics too. Drive Mode stays alive with a very low-power background location session — the same approach navigation apps use. Positions are thrown away instantly and never stored or sent anywhere." = "iOS 会在手机锁屏几秒后冻结应用，歌词也会随之停止更新。驾驶模式通过极低功耗的后台定位会话保持运行 — 这与导航应用的做法相同。位置信息会立即丢弃，绝不存储或发送。";
+"Why not the old “play silent audio” trick? iOS specifically blocks Live Activity updates from apps whose only background reason is playing audio. The location session is the one that actually lets lyrics keep updating." = "为什么不用过去的“播放静音音频”办法？iOS 明确禁止仅因后台播放音频而保持运行的应用更新实时活动。定位会话才是真正能让歌词持续更新的方式。";
+"The \"Always\" permission" = "「始终」权限";
+"The automation needs Drive Mode to start without opening the app, which needs location access set to **Always**. Without it, the automation fires but the session can't start in the background. Plain Drive Mode only needs **While Using**." = "自动化需要在未打开应用的情况下启动驾驶模式，这要求定位权限设为 **始终**。否则自动化会触发，但会话无法在后台启动。普通驾驶模式只需要 **使用 App 期间**。";
+
+/* Errors and Live Activity placeholder */
+"No Spotify client ID. Copy Secrets.example.plist to Secrets.plist and fill in your ID." = "缺少 Spotify Client ID。请将 Secrets.example.plist 复制为 Secrets.plist 并填入你的 ID。";
+"Spotify connection failed. Try again." = "Spotify 连接失败，请重试。";
+"Drive Mode needs location access to stay alive in the background. Allow it for DriveVerse in Settings → Privacy → Location Services." = "驾驶模式需要定位权限才能在后台保持运行。请在「设置 → 隐私与安全性 → 定位服务」中允许 DriveVerse 使用定位。";
+"♪ Waiting for music…" = "♪ 等待音乐…";
+
+/* App Intents (Shortcuts) */
+"Start Drive Mode" = "开始驾驶模式";
+"Turns on Drive Mode and starts the lyrics Live Activity for whatever plays next." = "开启驾驶模式，并为接下来播放的歌曲启动歌词实时活动。";
+"Stop Drive Mode" = "停止驾驶模式";
+"Turns off Drive Mode and ends the lyrics Live Activity." = "关闭驾驶模式并结束歌词实时活动。";
+
+/* P0: lyric timing, translation, manual search, backup */
+"Lyrics playback" = "歌词播放";
+"Lyric timing offset" = "歌词时间偏移";
+"Reset offset" = "重置偏移";
+"Show lyric translation" = "显示歌词翻译";
+"Positive offset makes lyrics appear earlier, negative later — handy when a source's timing drifts or the device adds delay. Translations appear as a secondary line when the provider returns one. Floating lyrics shows the current line and its translation in a Picture-in-Picture window over other apps; closing that window turns it off. It uses the audio background mode to keep running." = "正值让歌词提前出现，负值让歌词延后 — 适用于歌词源时间轴偏差或设备延迟的情况。提供器返回翻译时会显示为副行。悬浮歌词会在其他 App 之上的画中画小窗里显示当前歌词和翻译；关闭该小窗即关闭此功能。它使用音频后台模式来保持运行。";
+"Backup" = "备份";
+"Export settings" = "导出设置";
+"Import settings" = "导入设置";
+"Couldn't read the backup file." = "无法读取备份文件。";
+"Settings imported." = "设置已导入。";
+"This backup file isn't valid." = "这个备份文件无效。";
+"Exports lyric source order and switches, language, timing offset, translation setting and manual lyric overrides. Credentials (Spotify login, sp_dc token) are never exported." = "导出歌词来源顺序与开关、语言、时间偏移、翻译开关以及手动歌词覆盖。Spotify 登录与 sp_dc 凭据绝不会被导出。";
+"Title" = "歌名";
+"Artist" = "歌手";
+"Search" = "搜索";
+"Search lyrics" = "搜索歌词";
+"Results" = "结果";
+"No results from any enabled provider." = "已启用的来源都没有返回结果。";
+"Import .lrc file" = "导入 .lrc 文件";
+"Restore automatic lyrics" = "恢复自动歌词";
+"Manual lyrics" = "手动歌词";
+"Close" = "关闭";
+"The file is empty." = "文件是空的。";
+"Imported .lrc" = "导入的 .lrc";
+
+/* P1: extra providers, romanization, Spicy key, diagnostics */
+"Musixmatch" = "Musixmatch";
+"AMLL (Melisma)" = "AMLL（Melisma）";
+"Spicy Lyrics" = "Spicy Lyrics";
+"Public desktop web API with a short-lived guest token. No account or key needed." = "公开的桌面网页接口，使用短期游客令牌，无需账号或密钥。";
+"AMLL TTML DB — community word-timed lyrics keyed by Spotify track ID. Only fires when the track carries a Spotify id." = "AMLL TTML DB — 社区逐字歌词库，按 Spotify 曲目 ID 索引；仅当曲目带有 Spotify ID 时才会查询。";
+"Spicy Lyrics catalogue. Requires your own client key (sl_pk_…) from developers.spicylyrics.org; dormant until configured." = "Spicy Lyrics 歌词库。需要你在 developers.spicylyrics.org 申请的客户端密钥（sl_pk_…），未配置时跳过。";
+"Show lyric romanization" = "显示歌词罗马音";
+"Spicy Lyrics (Optional)" = "Spicy Lyrics（可选）";
+"Spicy Lyrics client key (sl_pk…)" = "Spicy Lyrics 客户端密钥（sl_pk…）";
+"Save key" = "保存密钥";
+"Delete key" = "删除密钥";
+"Spicy Lyrics needs your own client key (starts with sl_pk…), created at developers.spicylyrics.org. Without a key the provider is skipped." = "Spicy Lyrics 需要你在 developers.spicylyrics.org 申请的客户端密钥（以 sl_pk… 开头）。没有密钥时会跳过该来源。";
+"Lyrics diagnostics" = "歌词诊断";
+"Current track" = "当前曲目";
+"Provider attempts" = "来源尝试记录";
+"No attempts recorded yet." = "还没有尝试记录。";
+"Clear diagnostics" = "清除诊断记录";
+"Found" = "已找到";
+"Not found" = "未找到";
+"Failed" = "失败";
+"Idle" = "空闲";
+"Loading…" = "加载中…";
+"Found (not synced)" = "已找到（未同步）";
+
+/* Picture-in-Picture floating lyrics */
+"Floating lyrics (Picture in Picture)" = "悬浮歌词（画中画）";
+"Picture in Picture isn't supported on this device." = "此设备不支持画中画。";
+"No active window to host Picture in Picture." = "没有可用于画中画的窗口。";

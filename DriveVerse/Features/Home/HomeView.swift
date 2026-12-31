@@ -63,8 +63,8 @@ private struct DriveModeCard: View {
 
     private var description: some View {
         Text(model.driveMode
-             ? "On — lyrics stay live in the background. Turn it off when you leave the car."
-             : "Keeps lyrics updating on CarPlay and the lock screen while the phone is locked. Uses extra battery.")
+             ? LocalizedStringKey("On — lyrics stay live in the background. Turn it off when you leave the car.")
+             : LocalizedStringKey("Keeps lyrics updating on CarPlay and the lock screen while the phone is locked. Uses extra battery."))
             .font(.footnote)
             .foregroundStyle(.secondary)
     }
@@ -162,7 +162,7 @@ private struct SourcesCard: View {
         .padding(.vertical, 10)
     }
 
-    private func connectButton(title: String) -> some View {
+    private func connectButton(title: LocalizedStringKey) -> some View {
         Button(title) {
 #if os(iOS)
             connecting = true
@@ -212,7 +212,7 @@ private struct SetupCard: View {
         }
     }
 
-    private func title(for issue: SetupIssue) -> String {
+    private func title(for issue: SetupIssue) -> LocalizedStringKey {
         switch issue {
         case .liveActivitiesOff: return "Live Activities are off"
         case .frequentUpdatesOff: return "More Frequent Updates is off"
@@ -220,7 +220,7 @@ private struct SetupCard: View {
         }
     }
 
-    private func consequence(for issue: SetupIssue) -> String {
+    private func consequence(for issue: SetupIssue) -> LocalizedStringKey {
         switch issue {
         case .liveActivitiesOff:
             return "Lyrics can't appear on the lock screen or CarPlay until Live Activities are allowed for DriveVerse."

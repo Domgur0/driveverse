@@ -108,6 +108,7 @@ final class SpotifySource: NowPlayingSource {
             struct Item: Decodable {
                 struct Artist: Decodable { let name: String }
                 struct Album: Decodable { let name: String? }
+                let id: String?
                 let name: String
                 let duration_ms: Int?
                 let artists: [Artist]?
@@ -128,6 +129,7 @@ final class SpotifySource: NowPlayingSource {
             positionMs: payload.progress_ms ?? 0,
             isPlaying: payload.is_playing ?? false,
             source: .spotify,
+            spotifyTrackID: item.id,
             capturedAt: capturedAt
         )
     }

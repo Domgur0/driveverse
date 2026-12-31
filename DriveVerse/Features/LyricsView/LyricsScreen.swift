@@ -8,6 +8,8 @@ import UIKit
 /// cannot seek, so there is no tap-to-scrub.
 struct LyricsScreen: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.locale) private var locale
+    @State private var showManualSearch = false
 
     var body: some View {
         ZStack {
@@ -43,8 +45,15 @@ struct LyricsScreen: View {
                         placeholder(symbol: "pianokeys", title: "Instrumental",
                                     detail: "Sit back and enjoy.")
                     case .notFound:
-                        placeholder(symbol: "text.magnifyingglass", title: "No lyrics found",
-                                    detail: "LRCLIB has nothing for this track.")
+                        VStack(spacing: 8) {
+                            placeholder(symbol: "text.magnifyingglass", title: "No lyrics found",
+                                        detail: "None of the enabled lyrics sources returned lyrics for this track.")
+                            if !model.attemptedLyricsProviders.isEmpty {
+                                Text("Tried: \(model.attemptedLyricsProviders.map(\.shortName).joined(separator: " → "))")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
                     case .failed:
                         VStack(spacing: 12) {
                             placeholder(symbol: "wifi.exclamationmark", title: "Couldn't load lyrics",
@@ -57,10 +66,34 @@ struct LyricsScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(model.nowPlaying?.title ?? "Lyrics")
+        .navigationTitle(model.nowPlaying?.title ?? String(localized: "Lyrics", locale: locale))
 #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    showManualSearch = true
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                }
+                .accessibilityLabel("Search lyrics")
+            }
+            if let source = model.activeLyricsSourceDescription {
+                ToolbarItem(placement: .automatic) {
+                    Text("Source: \(source)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.quaternary, in: Capsule())
+                }
+            }
+        }
+        .sheet(isPresented: $showManualSearch) {
+            ManualLyricsSearchView()
+                .environmentObject(model)
+        }
         // The passenger view is read for minutes at a stretch.
         .onAppear {
 #if os(iOS)
@@ -74,7 +107,7 @@ struct LyricsScreen: View {
         }
     }
 
-    private func placeholder(symbol: String, title: String, detail: String) -> some View {
+    private func placeholder(symbol: String, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         VStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.largeTitle)
@@ -93,20 +126,34 @@ struct SyncedLyricsView: View {
     let currentIndex: Int?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(AppModel.showTranslationKey) private var showTranslation = true
+    @AppStorage(AppModel.showRomanizationKey) private var showRomanization = false
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                        Text(line.text)
-                            // Same font on every line — layout never jumps
-                            // when the current marker moves.
-                            .font(.title.bold())
-                            .fontDesign(.rounded)
-                            .foregroundStyle(.white.opacity(index == currentIndex ? 1 : 0.35))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id(index)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(line.text)
+                                // Same font on every line — layout never jumps
+                                // when the current marker moves.
+                                .font(.title.bold())
+                                .fontDesign(.rounded)
+                                .foregroundStyle(.white.opacity(index == currentIndex ? 1 : 0.35))
+                            if showRomanization, let romanization = line.romanization, !romanization.isEmpty {
+                                Text(romanization)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(index == currentIndex ? 0.7 : 0.22))
+                            }
+                            if showTranslation, let translation = line.translation, !translation.isEmpty {
+                                Text(translation)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(index == currentIndex ? 0.75 : 0.25))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id(index)
                     }
                 }
                 .padding(.horizontal, 24)

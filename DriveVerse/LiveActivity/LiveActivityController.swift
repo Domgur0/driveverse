@@ -129,7 +129,8 @@ final class LiveActivityController {
         let content = state.map { Self.content(state: $0, position: position) }
             ?? LyricsAttributes.ContentState(
                 title: "DriveVerse", artist: "", sourceName: "",
-                currentLine: "♪ Waiting for music…", nextLine: "",
+                currentLine: String(localized: "♪ Waiting for music…", locale: AppLanguage.currentLocale), nextLine: "",
+                translationLine: nil,
                 progress: 0, isPlaying: false
             )
         do {
@@ -210,12 +211,14 @@ final class LiveActivityController {
     }
 
     private static func content(state: NowPlayingState, position: LyricsPosition?) -> LyricsAttributes.ContentState {
-        LyricsAttributes.ContentState(
+        let showTranslation = UserDefaults.standard.object(forKey: AppModel.showTranslationKey) as? Bool ?? true
+        return LyricsAttributes.ContentState(
             title: state.title,
             artist: state.artist,
             sourceName: state.source.displayName,
             currentLine: position?.currentLine ?? "♪ \(state.title)",
             nextLine: position?.nextLine ?? "",
+            translationLine: showTranslation ? position?.currentTranslation : nil,
             progress: position?.trackProgress ?? 0,
             isPlaying: state.isPlaying
         )

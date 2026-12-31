@@ -94,12 +94,21 @@ struct LockScreenLyricsView: View {
                 .contentTransition(.opacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(context.state.nextLine)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .id(context.state.nextLine)
-                .transition(.push(from: .bottom))
+            if let translation = context.state.translationLine, !translation.isEmpty {
+                Text(translation)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .id(translation)
+                    .transition(.push(from: .bottom))
+            } else {
+                Text(context.state.nextLine)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .id(context.state.nextLine)
+                    .transition(.push(from: .bottom))
+            }
         }
         .padding(10)
         .animation(.smooth(duration: 0.5), value: context.state)
@@ -130,6 +139,13 @@ struct LockScreenLyricsView: View {
                 .font(.title2.bold())
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
+
+            if let translation = context.state.translationLine, !translation.isEmpty {
+                Text(translation)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
 
             Text(context.state.nextLine)
                 .font(.callout)

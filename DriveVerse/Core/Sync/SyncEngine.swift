@@ -6,6 +6,14 @@ struct LyricsPosition: Equatable {
     let lineIndex: Int?
     let currentLine: String?
     let nextLine: String?
+    /// Translation of the current line, when the lyrics source provides one.
+    let currentTranslation: String?
+    /// Translation of the next line, when available.
+    let nextTranslation: String?
+    /// Romanization of the current line, when available.
+    let currentRomanization: String?
+    /// Romanization of the next line, when available.
+    let nextRomanization: String?
     /// 0–1 through the current line's time window.
     let lineProgress: Double
     /// 0–1 through the whole track.
@@ -21,6 +29,9 @@ final class SyncEngine {
     static let tickInterval: TimeInterval = 0.5
 
     var now: () -> Date
+    /// Global lyric timing offset in ms (positive = lyrics appear earlier).
+    /// Applied only to line lookup/progress — never to the reported position.
+    var offsetMs: Int = 0
     private(set) var anchor: NowPlayingState?
     private(set) var lines: [LRCLine] = []
     let positionSubject = CurrentValueSubject<LyricsPosition?, Never>(nil)
@@ -74,7 +85,8 @@ final class SyncEngine {
         let pos = Self.extrapolatedPositionMs(anchor: anchor, at: now())
         positionSubject.send(Self.position(
             atMs: pos, lines: lines,
-            durationMs: anchor.durationMs, isPlaying: anchor.isPlaying
+            durationMs: anchor.durationMs, isPlaying: anchor.isPlaying,
+            offsetMs: offsetMs
         ))
     }
 
@@ -107,14 +119,27 @@ final class SyncEngine {
         return lo
     }
 
-    static func position(atMs pos: Int, lines: [LRCLine], durationMs: Int?, isPlaying: Bool) -> LyricsPosition {
-        let index = lineIndex(forPositionMs: pos, in: lines)
+    static func position(
+        atMs pos: Int, lines: [LRCLine], durationMs: Int?, isPlaying: Bool, offsetMs: Int = 0
+    ) -> LyricsPosition {
+        // The offset nudges which line is current; the reported position and
+        // track progress stay on the real playback clock.
+        let lookupPos = max(0, pos + offsetMs)
+        let index = lineIndex(forPositionMs: lookupPos, in: lines)
         let currentLine = index.map { lines[$0].text }
         let nextLine: String?
+        let currentTranslation = index.flatMap { lines[$0].translation }
+        let nextTranslation: String?
+        let currentRomanization = index.flatMap { lines[$0].romanization }
+        let nextRomanization: String?
         if let index {
             nextLine = index + 1 < lines.count ? lines[index + 1].text : nil
+            nextTranslation = index + 1 < lines.count ? lines[index + 1].translation : nil
+            nextRomanization = index + 1 < lines.count ? lines[index + 1].romanization : nil
         } else {
             nextLine = lines.first?.text
+            nextTranslation = lines.first?.translation
+            nextRomanization = lines.first?.romanization
         }
 
         var lineProgress = 0.0
@@ -122,7 +147,7 @@ final class SyncEngine {
             let start = lines[index].timeMs
             let end = index + 1 < lines.count ? lines[index + 1].timeMs : (durationMs ?? start + 5000)
             if end > start {
-                lineProgress = min(1, max(0, Double(pos - start) / Double(end - start)))
+                lineProgress = min(1, max(0, Double(lookupPos - start) / Double(end - start)))
             }
         }
         let trackProgress = durationMs.flatMap { dur in
@@ -132,6 +157,8 @@ final class SyncEngine {
         return LyricsPosition(
             positionMs: pos, lineIndex: index,
             currentLine: currentLine, nextLine: nextLine,
+            currentTranslation: currentTranslation, nextTranslation: nextTranslation,
+            currentRomanization: currentRomanization, nextRomanization: nextRomanization,
             lineProgress: lineProgress, trackProgress: trackProgress,
             isPlaying: isPlaying
         )

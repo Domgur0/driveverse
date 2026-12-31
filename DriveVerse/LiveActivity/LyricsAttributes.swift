@@ -16,6 +16,8 @@ struct LyricsAttributes: ActivityAttributes {
         var sourceName: String
         var currentLine: String
         var nextLine: String
+        /// Translation of the current line, when available and enabled.
+        var translationLine: String? = nil
         /// 0–1 progress through the whole track.
         var progress: Double
         var isPlaying: Bool

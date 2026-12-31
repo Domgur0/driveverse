@@ -50,7 +50,14 @@ targets:
         NSAppleMusicUsageDescription: DriveVerse reads the current Apple Music track to fetch and display synced lyrics. It never plays or modifies your music.
         # location (not audio): iOS forbids Live Activity updates from apps
         # whose only background reason is playing media.
-        UIBackgroundModes: [location]
+        # location: Drive Mode keep-alive. audio: Picture-in-Picture floating
+        # lyrics keep running while the app is in the background.
+        UIBackgroundModes: [location, audio]
+        # Local .lrc support: the app's Documents folder (and the Lyrics
+        # folder inside it) is visible in the Files app so users can drop
+        # lyric files in.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         NSLocationWhenInUseUsageDescription: Drive Mode uses a low-power location session to stay active in the background so lyrics keep updating on CarPlay and the lock screen. Positions are discarded immediately and never leave the device.
         NSLocationAlwaysAndWhenInUseUsageDescription: Allowing "Always" lets the CarPlay automation start Drive Mode automatically when you get in the car. Positions are discarded immediately and never leave the device.
         CFBundleURLTypes:
