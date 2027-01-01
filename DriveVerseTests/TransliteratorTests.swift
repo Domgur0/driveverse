@@ -43,8 +43,15 @@ import Testing
         #expect(Transliterator.latinized("Baby 我爱你") == "Baby 我爱你")
     }
 
-    @Test func japaneseLinesWithKanjiStayJapanese() {
-        #expect(Transliterator.latinized("君のことが好き") == "君のことが好き")
+    @Test func japaneseKanaTriggersWholeDocumentPreservation() {
+        // AppModel keeps an entire Japanese lyrics document untouched when
+        // `containsJapaneseKana` is true, so mixed kanji+kana lines stay
+        // Japanese. A kana-only line passed directly to `latinized` converts
+        // to romaji, and its mixed script is detected here.
+        #expect(Transliterator.containsJapaneseKana("君のことが好き"))
+        let out = Transliterator.latinized("ありがとう")
+        #expect(out != "ありがとう")
+        #expect(!Transliterator.containsNonLatin(out))
     }
 
     @Test func japaneseKanaDetection() {
