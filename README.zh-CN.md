@@ -136,21 +136,23 @@ cd driveverse
 
 Xcode 工程已提交，可直接打开 `DriveVerse.xcodeproj`。（如果增删了文件，用 `./scripts/generate.sh` 重新生成，需要 `brew install xcodegen`。）
 
-### 2. 添加 Spotify Client ID
+### 2. Spotify Client ID（可选）
 
-即使不用 Spotify，也需要这个文件存在，否则无法编译：
+这个文件必须存在（Xcode 工程把它作为资源引用），但不需要填写真实 ID：
 
 ```bash
 cp DriveVerse/Resources/Secrets.example.plist DriveVerse/Resources/Secrets.plist
 ```
 
-如果要用 Spotify：
+**设置 → Spotify → Spotify Client ID** 可以直接粘贴你的 ID 并点「保存 Client ID」：它保存在 Keychain 中，优先于内置值，因此预构建的 IPA 无需重新编译也能连接 Spotify。
+
+创建 ID 的步骤：
 
 1. 打开 [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) 创建应用。
 2. 添加 Redirect URI：`driveverse://callback`。
-3. 把 **Client ID** 填进 `Secrets.plist`（没有 client secret，使用 PKCE）。
+3. 复制 **Client ID**（没有 client secret，使用 PKCE）。
 
-`Secrets.plist` 已被 gitignore，不会提交到仓库。
+`Secrets.plist` 已被 gitignore，内置的 ID 不会提交到仓库。Client ID 不包含在设置备份中。
 
 ### 3. 签名并运行
 
@@ -216,11 +218,8 @@ iOS 会在锁屏或切到其他 App 几秒后冻结应用，歌词也会随之�
 | 语言 | 跟随系统 / 简体中文 / English |
 | 来源 | 自动 / Apple Music / Spotify 固定 |
 | 歌词播放 | 时间偏移（−3 s … +3 s，50 ms）、显示歌词翻译、显示歌词罗马音、悬浮歌词（画中画） |
-| 歌词来源 | 排序（编辑模式拖动或 ↑/↓）、开关、并行竞速、恢复默认、歌词诊断 |
-| Spotify | 轮询间隔 3–10 s、断开连接 |
-| Spotify Web Player（歌词） | 保存并验证 `sp_dc` / Bearer 令牌、删除凭据 |
-| Spicy Lyrics（可选） | 保存 / 删除 `sl_pk_…` 客户端密钥 |
-| 歌词 | 清除歌词缓存 |
+| 歌词 | **歌词来源**二级页面（排序：编辑模式拖动或 ↑/↓、开关、并行竞速、恢复默认、Spotify Web Player 凭据、Spicy Lyrics 密钥、歌词诊断）与清除歌词缓存 |
+| Spotify | Spotify Client ID（保存/清除）、轮询间隔 3–10 s、断开连接 |
 | 驾驶模式与电量 | 连接 CarPlay 时自动开启（引导页） |
 | 备份 | 导出设置 / 导入设置 |
 | 关于 | 版本、源码链接 |

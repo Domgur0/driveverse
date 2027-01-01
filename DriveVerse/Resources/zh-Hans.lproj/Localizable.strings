@@ -9,7 +9,7 @@
 "Waiting for permission" = "等待授权";
 "Access off" = "未授权";
 "Spotify" = "Spotify";
-"Add a client ID to enable (see README)" = "添加 Client ID 以启用（见 README）";
+"Set a Client ID in Settings" = "请在设置中填写 Client ID";
 "Session expired" = "会话已过期";
 "Reconnect" = "重新连接";
 "Connected" = "已连接";
@@ -56,7 +56,7 @@
 "Poll interval" = "轮询间隔";
 "%lld s" = "%lld 秒";
 "Disconnect Spotify" = "断开 Spotify";
-"How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally." = "DriveVerse 向 Spotify 查询当前播放内容的频率。越低响应越快，越高越省电、省 API 配额。两次查询之间，歌词时间在本地推算。";
+"How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device and overrides any built-in value." = "DriveVerse 向 Spotify 查询当前播放内容的频率。越低响应越快，越高越省电、省 API 配额。两次查询之间，歌词时间在本地推算。在 developer.spotify.com/dashboard 创建应用后，把 Client ID 粘贴到上面，并把 driveverse://callback 加为 Redirect URI——不需要 client secret。Client ID 保存在本设备上，优先于内置值。";
 "Clear lyrics cache" = "清除歌词缓存";
 "Cache cleared" = "缓存已清除";
 "Lyrics are fetched from the enabled providers and cached on this device for at most 30 days." = "歌词从已启用的来源获取，并在本设备上最多缓存 30 天。";
@@ -119,7 +119,7 @@
 "The automation needs Drive Mode to start without opening the app, which needs location access set to **Always**. Without it, the automation fires but the session can't start in the background. Plain Drive Mode only needs **While Using**." = "自动化需要在未打开应用的情况下启动驾驶模式，这要求定位权限设为 **始终**。否则自动化会触发，但会话无法在后台启动。普通驾驶模式只需要 **使用 App 期间**。";
 
 /* Errors and Live Activity placeholder */
-"No Spotify client ID. Copy Secrets.example.plist to Secrets.plist and fill in your ID." = "缺少 Spotify Client ID。请将 Secrets.example.plist 复制为 Secrets.plist 并填入你的 ID。";
+"No Spotify Client ID. Enter one in Settings → Spotify." = "缺少 Spotify Client ID。请在「设置 → Spotify」中填写。";
 "Spotify connection failed. Try again." = "Spotify 连接失败，请重试。";
 "Drive Mode needs location access to stay alive in the background. Allow it for DriveVerse in Settings → Privacy → Location Services." = "驾驶模式需要定位权限才能在后台保持运行。请在「设置 → 隐私与安全性 → 定位服务」中允许 DriveVerse 使用定位。";
 "♪ Waiting for music…" = "♪ 等待音乐…";
@@ -185,3 +185,12 @@
 "Floating lyrics (Picture in Picture)" = "悬浮歌词（画中画）";
 "Picture in Picture isn't supported on this device." = "此设备不支持画中画。";
 "No active window to host Picture in Picture." = "没有可用于画中画的窗口。";
+
+/* Condensed settings: Lyrics Providers subpage + Spotify Client ID */
+"Lyric sources, their order, parallel racing, credentials and diagnostics are inside Lyrics Providers. Lyrics are fetched from the enabled providers and cached on this device for at most 30 days." = "歌词来源、排序、并行竞速、凭据和诊断都在「歌词来源」中设置。歌词从已启用的来源获取，并在本设备上最多缓存 30 天。";
+"Spotify Client ID" = "Spotify Client ID";
+"Client ID from developer.spotify.com" = "来自 developer.spotify.com 的 Client ID";
+"Save Client ID" = "保存 Client ID";
+"Clear" = "清除";
+"Client ID saved." = "Client ID 已保存。";
+"Using the built-in Client ID" = "正在使用内置 Client ID";

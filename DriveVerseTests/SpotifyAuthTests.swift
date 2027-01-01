@@ -190,3 +190,43 @@ extension HTTPStubbedTests {
     }
 }
 }
+
+private final class InMemorySpotifyClientIDStore: SpotifyClientIDStoring {
+    var id: String?
+    func load() -> String? { id }
+    func save(_ id: String) { self.id = id }
+    func clear() { id = nil }
+}
+
+@Suite struct SpotifyClientIDTests {
+    @MainActor @Test func savedClientIDTakesPriorityOverBuiltIn() {
+        let store = InMemorySpotifyClientIDStore()
+        store.id = "saved-id"
+        let auth = SpotifyAuth(store: InMemoryTokenStore(), clientIDStore: store)
+        #expect(auth.clientID == "saved-id")
+        #expect(auth.hasClientID)
+    }
+
+    @MainActor @Test func explicitClientIDWinsOverSaved() {
+        let store = InMemorySpotifyClientIDStore()
+        store.id = "saved-id"
+        let auth = SpotifyAuth(
+            store: InMemoryTokenStore(), clientID: "explicit", clientIDStore: store
+        )
+        #expect(auth.clientID == "explicit")
+    }
+
+    @MainActor @Test func updateClientIDPersistsAndClears() {
+        let store = InMemorySpotifyClientIDStore()
+        let auth = SpotifyAuth(store: InMemoryTokenStore(), clientIDStore: store)
+
+        auth.updateClientID("  my-client  ")
+        #expect(auth.clientID == "my-client")
+        #expect(store.id == "my-client")
+        #expect(auth.hasClientID)
+
+        auth.updateClientID("")
+        #expect(store.id == nil)
+        #expect(auth.clientID == SecretsLoader.spotifyClientID)
+    }
+}

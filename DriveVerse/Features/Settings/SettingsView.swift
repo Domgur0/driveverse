@@ -8,17 +8,12 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
     @State private var cacheCleared = false
     @State private var cacheResetTask: Task<Void, Never>?
-    @State private var spotifyWebCookie = SpotifyWebCookieStore().load() ?? ""
-    @State private var isVerifyingToken = false
-    @State private var tokenStatus: (message: String, isSuccess: Bool)?
-    @State private var providerOrder: [LyricsProvider] = LyricsProviderSettings.loadPriority()
-    @State private var providerEnabledMap: [LyricsProvider: Bool] = LyricsProviderSettings.loadEnabledMap()
-    @State private var isParallelSearch: Bool = LyricsProviderSettings.isParallelSearchEnabled()
     @AppStorage(LyricOffset.storageKey) private var lyricOffsetMs: Int = 0
     @AppStorage(AppModel.showTranslationKey) private var showTranslation: Bool = true
     @AppStorage(AppModel.showRomanizationKey) private var showRomanization: Bool = false
     @AppStorage(AppModel.pipLyricsEnabledKey) private var pipLyricsEnabled: Bool = false
-    @State private var spicyKey = SpicyLyricsKeyStore().load() ?? ""
+    @State private var spotifyClientID = SpotifyClientIDStore().load() ?? ""
+    @State private var clientIDMessage: (text: String, isSuccess: Bool)?
     @State private var exportDocument: SettingsBackupDocument?
     @State private var isExporting = false
     @State private var isImportingBackup = false
@@ -105,196 +100,11 @@ struct SettingsView: View {
             }
 
             Section {
-                ForEach(Array(providerOrder.enumerated()), id: \.element.id) { index, provider in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("\(index + 1).")
-                                .font(.headline)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24, alignment: .leading)
-                            Text(LocalizedStringKey(provider.displayName))
-                                .font(.headline)
-                            Spacer()
-                            Toggle("", isOn: Binding(
-                                get: { providerEnabledMap[provider] ?? true },
-                                set: { newValue in
-                                    providerEnabledMap[provider] = newValue
-                                    LyricsProviderSettings.saveEnabledMap(providerEnabledMap)
-                                    model.clearLyricsCache()
-                                    model.retryLyrics()
-                                }
-                            ))
-                            .labelsHidden()
-
-                            Button {
-                                moveProvider(from: index, to: index - 1)
-                            } label: {
-                                Image(systemName: "arrow.up.circle")
-                                    .imageScale(.large)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(index == 0)
-
-                            Button {
-                                moveProvider(from: index, to: index + 1)
-                            } label: {
-                                Image(systemName: "arrow.down.circle")
-                                    .imageScale(.large)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(index == providerOrder.count - 1)
-                        }
-
-                        Text(LocalizedStringKey(provider.statusDescription))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
+                NavigationLink {
+                    LyricsProvidersView()
+                } label: {
+                    Label("Lyrics Providers", systemImage: "text.quote")
                 }
-                .onMove(perform: moveProviders)
-
-                Toggle("Parallel Racing (Fastest & Best Synced)", isOn: Binding(
-                    get: { isParallelSearch },
-                    set: { newValue in
-                        isParallelSearch = newValue
-                        LyricsProviderSettings.setParallelSearchEnabled(newValue)
-                        model.clearLyricsCache()
-                        model.retryLyrics()
-                    }
-                ))
-
-                Button("Reset Provider Priority to Default") {
-                    providerOrder = LyricsProvider.defaultPriority
-                    LyricsProviderSettings.savePriority(providerOrder)
-                    providerEnabledMap = Dictionary(uniqueKeysWithValues: LyricsProvider.allCases.map { ($0, true) })
-                    LyricsProviderSettings.saveEnabledMap(providerEnabledMap)
-                    model.clearLyricsCache()
-                    model.retryLyrics()
-                }
-
-                NavigationLink("Lyrics diagnostics") {
-                    LyricsDiagnosticsView()
-                }
-            } header: {
-                Text("Lyrics Providers")
-            } footer: {
-                Text("Providers are listed in search order. Tap Edit to drag-reorder, or use the arrow buttons. When Parallel Racing is on, all enabled network providers are queried together — the highest-priority provider that returns synced lyrics wins, and rate-limited sources are only used as a fallback. When it is off, providers are queried one at a time in this order.")
-            }
-
-            Section {
-                VStack(alignment: .leading) {
-                    HStack {
-                        Text("Poll interval")
-                        Spacer()
-                        Text("\(Int(pollInterval)) s")
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    Slider(value: $pollInterval, in: 3...10, step: 1)
-                }
-                if model.spotifyConnected {
-                    Button("Disconnect Spotify", role: .destructive) {
-                        model.disconnectSpotify()
-                    }
-                }
-            } header: {
-                Text("Spotify")
-            } footer: {
-                Text("How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally.")
-            }
-
-            Section {
-                SecureField("Spotify Web Token (Bearer BQ...) or sp_dc", text: $spotifyWebCookie)
-#if os(iOS)
-                    .textInputAutocapitalization(.never)
-#endif
-                    .autocorrectionDisabled()
-                HStack {
-                    Button(isVerifyingToken ? "Verifying…" : "Save & Verify Token") {
-                        let clean = spotifyWebCookie.trimmingCharacters(in: .whitespacesAndNewlines)
-                        SpotifyWebCookieStore().save(clean)
-                        model.clearLyricsCache()
-                        model.retryLyrics()
-
-                        isVerifyingToken = true
-                        Task {
-                            let result = await SpotifyColorLyricsClient().verifyToken(input: clean)
-                            await MainActor.run {
-                                isVerifyingToken = false
-                                switch result {
-                                case .valid(let name):
-                                    tokenStatus = (String(localized: "Token valid — signed in as \(name).", locale: locale), true)
-                                case .expired:
-                                    tokenStatus = (String(localized: "Token expired — Spotify Web tokens last about an hour. Grab a fresh one from open.spotify.com DevTools.", locale: locale), false)
-                                case .invalid:
-                                    tokenStatus = (String(localized: "Token invalid or not accepted. If you pasted sp_dc, a Web Player bearer token may be required.", locale: locale), false)
-                                case .networkError:
-                                    tokenStatus = (String(localized: "Network error while verifying the token.", locale: locale), false)
-                                }
-                            }
-                        }
-                    }
-                    .disabled(spotifyWebCookie.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifyingToken)
-
-                    if isVerifyingToken {
-                        Spacer()
-                        ProgressView()
-                    }
-                }
-
-                if let tokenStatus {
-                    Label(tokenStatus.message, systemImage: tokenStatus.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(tokenStatus.isSuccess ? .green : .red)
-                        .font(.footnote)
-                }
-
-                Button("Delete Spotify lyrics credentials", role: .destructive) {
-                    SpotifyWebCookieStore().clear()
-                    spotifyWebCookie = ""
-                    tokenStatus = nil
-                    model.clearLyricsCache()
-                    model.retryLyrics()
-                }
-                .disabled(spotifyWebCookie.isEmpty)
-            } header: {
-                Text("Spotify Web Player (Lyrics)")
-            } footer: {
-                Text("Optional. Paste a Spotify Web Player bearer token (starts with BQ…) or an sp_dc cookie to read Spotify's own synced lyrics. Bearer tokens expire after about an hour. Save & Verify checks the token before it is used.")
-            }
-
-            Section {
-                SecureField("Spicy Lyrics client key (sl_pk…)", text: $spicyKey)
-#if os(iOS)
-                    .textInputAutocapitalization(.never)
-#endif
-                    .autocorrectionDisabled()
-                HStack {
-                    Button("Save key") {
-                        let clean = spicyKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                        SpicyLyricsKeyStore().save(clean)
-                        model.clearLyricsCache()
-                        model.retryLyrics()
-                    }
-                    .disabled(spicyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-                    Spacer()
-
-                    if !spicyKey.isEmpty {
-                        Button("Delete key", role: .destructive) {
-                            SpicyLyricsKeyStore().clear()
-                            spicyKey = ""
-                            model.clearLyricsCache()
-                            model.retryLyrics()
-                        }
-                    }
-                }
-            } header: {
-                Text("Spicy Lyrics (Optional)")
-            } footer: {
-                Text("Spicy Lyrics needs your own client key (starts with sl_pk…), created at developers.spicylyrics.org. Without a key the provider is skipped.")
-            }
-
-            Section {
                 Button("Clear lyrics cache") {
                     model.clearLyricsCache()
                     cacheCleared = true
@@ -312,7 +122,70 @@ struct SettingsView: View {
             } header: {
                 Text("Lyrics")
             } footer: {
-                Text("Lyrics are fetched from the enabled providers and cached on this device for at most 30 days.")
+                Text("Lyric sources, their order, parallel racing, credentials and diagnostics are inside Lyrics Providers. Lyrics are fetched from the enabled providers and cached on this device for at most 30 days.")
+            }
+
+            Section {
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text("Poll interval")
+                        Spacer()
+                        Text("\(Int(pollInterval)) s")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $pollInterval, in: 3...10, step: 1)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Spotify Client ID")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField("Client ID from developer.spotify.com", text: $spotifyClientID)
+#if os(iOS)
+                        .textInputAutocapitalization(.never)
+#endif
+                        .autocorrectionDisabled()
+                        .font(.body.monospaced())
+                    HStack {
+                        Button("Save Client ID") {
+                            let clean = spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+                            model.updateSpotifyClientID(clean)
+                            clientIDMessage = (String(localized: "Client ID saved.", locale: locale), true)
+                        }
+                        .disabled(spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                        Spacer()
+
+                        if !spotifyClientID.isEmpty {
+                            Button("Clear", role: .destructive) {
+                                spotifyClientID = ""
+                                model.updateSpotifyClientID("")
+                                clientIDMessage = nil
+                            }
+                        }
+                    }
+                    if let clientIDMessage {
+                        Label(clientIDMessage.text, systemImage: clientIDMessage.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(clientIDMessage.isSuccess ? .green : .red)
+                            .font(.footnote)
+                    }
+                    if spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       SecretsLoader.spotifyClientID != nil {
+                        Text("Using the built-in Client ID")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+                if model.spotifyConnected {
+                    Button("Disconnect Spotify", role: .destructive) {
+                        model.disconnectSpotify()
+                    }
+                }
+            } header: {
+                Text("Spotify")
+            } footer: {
+                Text("How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device and overrides any built-in value.")
             }
 
             Section {
@@ -377,11 +250,6 @@ struct SettingsView: View {
         }
 #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                EditButton()
-            }
-        }
 #endif
     }
 
@@ -414,9 +282,6 @@ struct SettingsView: View {
             }
             let ok = SettingsBackup.importBackup(data, overrideStore: LyricsOverrideStore())
             if ok {
-                providerOrder = LyricsProviderSettings.loadPriority()
-                providerEnabledMap = LyricsProviderSettings.loadEnabledMap()
-                isParallelSearch = LyricsProviderSettings.isParallelSearchEnabled()
                 lyricOffsetMs = LyricOffset.stored
                 showTranslation = UserDefaults.standard.object(forKey: AppModel.showTranslationKey) as? Bool ?? true
                 model.reloadSettingsAfterImport()
@@ -427,20 +292,4 @@ struct SettingsView: View {
         }
     }
 
-    private func moveProvider(from sourceIndex: Int, to destinationIndex: Int) {
-        guard providerOrder.indices.contains(sourceIndex),
-              providerOrder.indices.contains(destinationIndex) else { return }
-        providerOrder.swapAt(sourceIndex, destinationIndex)
-        LyricsProviderSettings.savePriority(providerOrder)
-        model.clearLyricsCache()
-        model.retryLyrics()
-    }
-
-    /// Drag-and-drop reorder from the Edit mode of the providers list.
-    private func moveProviders(from source: IndexSet, to destination: Int) {
-        providerOrder.move(fromOffsets: source, toOffset: destination)
-        LyricsProviderSettings.savePriority(providerOrder)
-        model.clearLyricsCache()
-        model.retryLyrics()
-    }
 }

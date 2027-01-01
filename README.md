@@ -136,21 +136,23 @@ cd driveverse
 
 The Xcode project is checked in, so you can open `DriveVerse.xcodeproj` directly. (If you ever change which files exist, regenerate it with `./scripts/generate.sh`, which needs `brew install xcodegen`.)
 
-### 2. Add your Spotify Client ID
+### 2. Spotify Client ID (optional)
 
-Even if you don't use Spotify, you need this file to exist or the build won't compile:
+The build needs this file to exist (the Xcode project references it as a resource):
 
 ```bash
 cp DriveVerse/Resources/Secrets.example.plist DriveVerse/Resources/Secrets.plist
 ```
 
-If you *do* want Spotify:
+You do **not** have to put a real Client ID in it. **Settings → Spotify → Spotify Client ID** lets you paste your ID and tap **Save Client ID**; it is stored in the Keychain and overrides the built-in value, so a pre-built IPA can connect Spotify without rebuilding.
+
+To create an ID:
 
 1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and create an app.
 2. Add `driveverse://callback` as a **Redirect URI**.
-3. Copy the **Client ID** (there's no client secret — this uses PKCE) into `Secrets.plist`.
+3. Copy the **Client ID** (there's no client secret — this uses PKCE).
 
-`Secrets.plist` is gitignored, so your ID never gets committed. Keep it that way.
+`Secrets.plist` is gitignored, so a baked-in ID never gets committed. The Client ID is not included in settings backups.
 
 ### 3. Sign and run
 
@@ -216,11 +218,8 @@ Why location and not the old "play silent audio" trick? Because iOS specifically
 | Language | Follow System / 简体中文 / English |
 | Source | Automatic / Apple Music / Spotify pin |
 | Lyrics playback | Timing offset (−3 s … +3 s, 50 ms), Show lyric translation, Show lyric romanization, Floating lyrics (Picture in Picture) |
-| Lyrics Providers | Reorder (drag in Edit mode or ↑/↓), enable/disable, Parallel Racing, Reset to default, Lyrics diagnostics |
-| Spotify | Poll interval 3–10 s, Disconnect |
-| Spotify Web Player (Lyrics) | Save & Verify `sp_dc` / Bearer token, Delete credentials |
-| Spicy Lyrics (Optional) | Save / Delete `sl_pk_…` client key |
-| Lyrics | Clear lyrics cache |
+| Lyrics | **Lyrics Providers** subpage (reorder by drag in Edit mode or ↑/↓, enable/disable, Parallel Racing, Reset to default, Spotify Web Player credential, Spicy Lyrics key, Lyrics diagnostics), Clear lyrics cache |
+| Spotify | Spotify Client ID (save/clear), Poll interval 3–10 s, Disconnect |
 | Drive Mode & battery | Start automatically with CarPlay guide |
 | Backup | Export settings / Import settings |
 | About | Version, source links |

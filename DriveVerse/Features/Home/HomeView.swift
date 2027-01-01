@@ -143,7 +143,7 @@ private struct SourcesCard: View {
             Text("Spotify")
             Spacer()
             if !model.spotifyAuth.hasClientID {
-                Text("Add a client ID to enable (see README)")
+                Text("Set a Client ID in Settings")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else if model.spotifyNeedsReconnect {

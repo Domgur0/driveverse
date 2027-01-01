@@ -246,7 +246,7 @@ final class AppModel: ObservableObject {
             try await spotifyAuth.connect()
             errorMessage = nil
         } catch SpotifyAuthError.missingClientID {
-            errorMessage = String(localized: "No Spotify client ID. Copy Secrets.example.plist to Secrets.plist and fill in your ID.", locale: AppLanguage.currentLocale)
+            errorMessage = String(localized: "No Spotify Client ID. Enter one in Settings → Spotify.", locale: AppLanguage.currentLocale)
         } catch {
             errorMessage = String(localized: "Spotify connection failed. Try again.", locale: AppLanguage.currentLocale)
         }
@@ -255,6 +255,12 @@ final class AppModel: ObservableObject {
 
     func disconnectSpotify() {
         spotifyAuth.disconnect()
+    }
+
+    /// Updates the Spotify Client ID at runtime from Settings, so a
+    /// pre-built IPA can connect Spotify without rebuilding.
+    func updateSpotifyClientID(_ id: String) {
+        spotifyAuth.updateClientID(id)
     }
 
     func retryLyrics() {

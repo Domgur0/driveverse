@@ -152,6 +152,53 @@ final class SpotifyWebCookieStore {
     }
 }
 
+/// Storage for a user-supplied Spotify Developer Client ID. Entered in
+/// Settings → Spotify so a pre-built IPA can connect Spotify without Xcode;
+/// the built-in `Secrets.plist` value remains the default fallback.
+protocol SpotifyClientIDStoring: AnyObject {
+    func load() -> String?
+    func save(_ id: String)
+    func clear()
+}
+
+final class SpotifyClientIDStore: SpotifyClientIDStoring {
+    private let service = "com.praveetgupta.driveverse.spotify-clientid"
+    private let account = "clientID"
+
+    private var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    func load() -> String? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let id = String(data: data, encoding: .utf8),
+              !id.isEmpty else { return nil }
+        return id
+    }
+
+    func save(_ id: String) {
+        guard let data = id.data(using: .utf8) else { return }
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    func clear() {
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
 // MARK: - Token endpoint client
 
 enum SpotifyAuthError: Error, Equatable {
@@ -271,8 +318,10 @@ final class SpotifyAuth: NSObject, ObservableObject {
     @Published private(set) var isConnected: Bool
     @Published var needsReconnect = false
 
-    let clientID: String?
+    /// Active Client ID: user-entered (Settings) or built-in from Secrets.plist.
+    @Published private(set) var clientID: String?
     private let store: TokenStore
+    private let clientIDStore: SpotifyClientIDStoring
     private let tokenClient: SpotifyTokenClient
     private var refreshTask: Task<SpotifyToken, Error>?
     private var lastRefreshAt: Date?
@@ -281,16 +330,32 @@ final class SpotifyAuth: NSObject, ObservableObject {
     init(
         store: TokenStore = KeychainTokenStore(),
         session: URLSession = .shared,
-        clientID: String? = SecretsLoader.spotifyClientID
+        clientID: String? = nil,
+        clientIDStore: SpotifyClientIDStoring = SpotifyClientIDStore()
     ) {
         self.store = store
+        self.clientIDStore = clientIDStore
         self.tokenClient = SpotifyTokenClient(session: session)
-        self.clientID = clientID
+        // Priority: explicit value (tests) → user-saved Keychain → built-in Secrets.plist
+        self.clientID = clientID ?? clientIDStore.load() ?? SecretsLoader.spotifyClientID
         self.isConnected = store.load() != nil
         super.init()
     }
 
     var hasClientID: Bool { clientID != nil }
+
+    /// Updates the active Client ID at runtime. Empty input clears the saved
+    /// value and falls back to the built-in Secrets.plist value (if any).
+    func updateClientID(_ id: String) {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            clientIDStore.clear()
+            clientID = SecretsLoader.spotifyClientID
+        } else {
+            clientIDStore.save(trimmed)
+            clientID = trimmed
+        }
+    }
 
     func disconnect() {
         store.clear()
