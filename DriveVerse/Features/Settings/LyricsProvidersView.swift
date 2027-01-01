@@ -166,6 +166,7 @@ struct LyricsProvidersView: View {
                         model.retryLyrics()
                     }
                     .disabled(spicyKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .buttonStyle(.borderless)
 
                     Spacer()
 
@@ -176,6 +177,7 @@ struct LyricsProvidersView: View {
                             model.clearLyricsCache()
                             model.retryLyrics()
                         }
+                        .buttonStyle(.borderless)
                     }
                 }
             } header: {

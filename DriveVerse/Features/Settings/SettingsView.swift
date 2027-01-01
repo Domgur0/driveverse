@@ -173,19 +173,9 @@ struct SettingsView: View {
                             }
                         }
                         .disabled(spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .buttonStyle(.borderless)
 
                         Spacer()
-
-                        if !spotifyClientID.isEmpty {
-                            Button("Clear", role: .destructive) {
-                                spotifyClientID = ""
-                                if model.updateSpotifyClientID("") {
-                                    spotifyMessage = (String(localized: "Client ID cleared.", locale: locale), true)
-                                } else {
-                                    spotifyMessage = (String(localized: "Couldn't clear Client ID. Try again.", locale: locale), false)
-                                }
-                            }
-                        }
                     }
                     if let spotifyMessage {
                         Label(spotifyMessage.text, systemImage: spotifyMessage.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
@@ -225,6 +215,17 @@ struct SettingsView: View {
 #endif
                 }
                 .padding(.vertical, 4)
+                if !spotifyClientID.isEmpty {
+                    Button("Clear", role: .destructive) {
+                        spotifyClientID = ""
+                        if model.updateSpotifyClientID("") {
+                            spotifyMessage = (String(localized: "Client ID cleared.", locale: locale), true)
+                        } else {
+                            spotifyMessage = (String(localized: "Couldn't clear Client ID. Try again.", locale: locale), false)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                }
                 if model.spotifyConnected {
                     Button("Disconnect Spotify", role: .destructive) {
                         model.disconnectSpotify()
