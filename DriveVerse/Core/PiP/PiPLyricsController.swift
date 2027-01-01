@@ -46,11 +46,11 @@ struct PiPLyricsContent: Equatable {
     }
 }
 
-/// Renders `PiPLyricsContent` into a dark, wide 480×160 video frame (3:1, so
+/// Renders `PiPLyricsContent` into a dark, wide 960×192 video frame (5:1, so
 /// the PiP window becomes a lyric bar) and wraps it as a `CMSampleBuffer` for
 /// `AVSampleBufferDisplayLayer`.
 enum PiPLyricsRenderer {
-    static let size = CGSize(width: 480, height: 160)
+    static let size = CGSize(width: 960, height: 192)
 
     static func render(_ content: PiPLyricsContent) -> CVPixelBuffer? {
         let width = Int(size.width)
@@ -97,16 +97,16 @@ enum PiPLyricsRenderer {
         paragraph.alignment = .center
         paragraph.lineBreakMode = .byTruncatingTail
 
-        let inset: CGFloat = 22
+        let inset: CGFloat = 48
         let maxWidth = size.width - inset * 2
         let secondaryText = content.secondaryLine ?? ""
 
         // Bar-style layout: one line per row, font shrinks to fit the width.
         let primaryFont = Self.fittedFont(
-            content.currentLine, sizes: [30, 27, 24, 21, 18], weight: .bold, maxWidth: maxWidth
+            content.currentLine, sizes: [60, 54, 48, 42, 36], weight: .bold, maxWidth: maxWidth
         )
         let secondaryFont = Self.fittedFont(
-            secondaryText, sizes: [18, 16, 14, 12], weight: .regular, maxWidth: maxWidth
+            secondaryText, sizes: [36, 32, 28, 24], weight: .regular, maxWidth: maxWidth
         )
         let primary = NSAttributedString(string: content.currentLine, attributes: [
             .font: primaryFont,
@@ -121,7 +121,7 @@ enum PiPLyricsRenderer {
 
         let primaryHeight = ceil(primaryFont.lineHeight)
         let secondaryHeight = secondaryText.isEmpty ? 0 : ceil(secondaryFont.lineHeight)
-        let spacing: CGFloat = secondaryText.isEmpty ? 0 : 6
+        let spacing: CGFloat = secondaryText.isEmpty ? 0 : 8
         let totalHeight = primaryHeight + spacing + secondaryHeight
         var y = max(0, (size.height - totalHeight) / 2)
 
@@ -154,15 +154,22 @@ enum PiPLyricsRenderer {
         return UIFont.systemFont(ofSize: sizes.last ?? 16, weight: weight)
     }
 
-    static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
+    static func sampleBuffer(
+        from pixelBuffer: CVPixelBuffer,
+        presentationTime: CMTime = .zero
+    ) -> CMSampleBuffer? {
         var format: CMVideoFormatDescription?
         let formatStatus = CMVideoFormatDescriptionCreateForImageBuffer(
             allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, formatDescriptionOut: &format
         )
         guard formatStatus == noErr, let format else { return nil }
 
+        // PiP requires a valid, strictly increasing presentation timestamp;
+        // invalid timing makes the layer/PiP show nothing or stay loading.
         var timing = CMSampleTimingInfo(
-            duration: .invalid, presentationTimeStamp: .invalid, decodeTimeStamp: .invalid
+            duration: CMTime(value: 1, timescale: 30),
+            presentationTimeStamp: presentationTime,
+            decodeTimeStamp: .invalid
         )
         var sample: CMSampleBuffer?
         let status = CMSampleBufferCreateReadyWithImageBuffer(
@@ -269,6 +276,7 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
     private let audioKeeper = SilentAudioKeeper()
     private var lastContent: PiPLyricsContent?
     private var retryTask: Task<Void, Never>?
+    private var frameIndex: Int64 = 0
 
     /// Returns false only when PiP can't even be attempted (unsupported
     /// device or no window); actual start success arrives via the delegate.
@@ -285,6 +293,9 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
 
         let view = PiPHostView(frame: CGRect(origin: .zero, size: PiPLyricsRenderer.size))
         view.isUserInteractionEnabled = false
+        view.sampleBufferLayer.videoGravity = .resizeAspect
+        view.sampleBufferLayer.backgroundColor = UIColor.black.cgColor
+        view.sampleBufferLayer.isOpaque = true
         window.insertSubview(view, at: 0)
         hostView = view
 
@@ -344,7 +355,11 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
     private func enqueue(_ content: PiPLyricsContent) {
         guard let layer = hostView?.sampleBufferLayer else { return }
         guard let buffer = PiPLyricsRenderer.render(content),
-              let sample = PiPLyricsRenderer.sampleBuffer(from: buffer) else { return }
+              let sample = PiPLyricsRenderer.sampleBuffer(
+                  from: buffer,
+                  presentationTime: CMTime(value: frameIndex, timescale: 600)
+              ) else { return }
+        frameIndex += 1
         if layer.sampleBufferRenderer.status == .failed {
             layer.sampleBufferRenderer.flush()
         }
@@ -419,7 +434,8 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
     nonisolated func pictureInPictureControllerTimeRangeForPlayback(
         _ pictureInPictureController: AVPictureInPictureController
     ) -> CMTimeRange {
-        CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity)
+        // Live content: start at zero with an infinite duration.
+        CMTimeRange(start: .zero, duration: .positiveInfinity)
     }
 
     nonisolated func pictureInPictureController(

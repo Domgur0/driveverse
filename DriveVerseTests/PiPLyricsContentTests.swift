@@ -1,5 +1,6 @@
 import Foundation
 import CoreVideo
+import CoreMedia
 import Testing
 @testable import DriveVerse
 
@@ -69,9 +70,12 @@ import Testing
         let buffer = PiPLyricsRenderer.render(content)
         #expect(buffer != nil)
         if let buffer {
-            #expect(CVPixelBufferGetWidth(buffer) == 480)
-            #expect(CVPixelBufferGetHeight(buffer) == 160)
-            #expect(PiPLyricsRenderer.sampleBuffer(from: buffer) != nil)
+            #expect(CVPixelBufferGetWidth(buffer) == 960)
+            #expect(CVPixelBufferGetHeight(buffer) == 192)
+            #expect(PiPLyricsRenderer.sampleBuffer(
+                from: buffer,
+                presentationTime: CMTime(value: 1, timescale: 600)
+            ) != nil)
         }
     }
 }
