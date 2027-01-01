@@ -348,7 +348,7 @@ final class PiPLyricsController: NSObject, AVPictureInPictureControllerDelegate,
         if layer.sampleBufferRenderer.status == .failed {
             layer.sampleBufferRenderer.flush()
         }
-        layer.sampleBufferRenderer.enqueueSampleBuffer(sample)
+        layer.sampleBufferRenderer.enqueue(sample)
     }
 
     private func finish() {
