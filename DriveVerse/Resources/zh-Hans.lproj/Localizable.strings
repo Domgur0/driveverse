@@ -135,7 +135,7 @@
 "Lyric timing offset" = "歌词时间偏移";
 "Reset offset" = "重置偏移";
 "Show lyric translation" = "显示歌词翻译";
-"Positive offset makes lyrics appear earlier, negative later — handy when a source's timing drifts or the device adds delay. Translations appear as a secondary line when the provider returns one. Floating lyrics shows the current line and its translation in a Picture-in-Picture window over other apps; closing that window turns it off. It uses the audio background mode to keep running." = "正值让歌词提前出现，负值让歌词延后 — 适用于歌词源时间轴偏差或设备延迟的情况。提供器返回翻译时会显示为副行。悬浮歌词会在其他 App 之上的画中画小窗里显示当前歌词和翻译；关闭该小窗即关闭此功能。它使用音频后台模式来保持运行。";
+"Positive offset makes lyrics appear earlier, negative later — handy when a source's timing drifts or the device adds delay. Translations appear as a secondary line when the provider returns one. Floating lyrics shows the current line and its translation in a Picture-in-Picture window over other apps; closing that window turns it off. It uses the audio background mode to keep running. Single-line floating lyrics shows only the current line." = "正值让歌词提前出现，负值让歌词延后 — 适用于歌词源时间轴偏差或设备延迟的情况。提供器返回翻译时会显示为副行。悬浮歌词会在其他 App 之上的画中画小窗里显示当前歌词和翻译；关闭该小窗即关闭此功能。它使用音频后台模式来保持运行。开启「悬浮歌词单行显示」后只显示当前一行歌词。";
 "Backup" = "备份";
 "Export settings" = "导出设置";
 "Import settings" = "导入设置";
@@ -206,3 +206,5 @@
 "Couldn't save Client ID. Try again." = "无法保存 Client ID，请重试。";
 "Client ID cleared." = "Client ID 已清除。";
 "Couldn't clear Client ID. Try again." = "无法清除 Client ID，请重试。";
+
+"Single-line floating lyrics" = "悬浮歌词单行显示";

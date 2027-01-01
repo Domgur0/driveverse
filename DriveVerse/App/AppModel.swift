@@ -32,6 +32,8 @@ final class AppModel: ObservableObject {
     static let showRomanizationKey = "showRomanization"
     /// UserDefaults key for the Picture-in-Picture floating lyrics toggle.
     static let pipLyricsEnabledKey = "pipLyricsEnabled"
+    /// UserDefaults key for single-line Picture-in-Picture lyrics mode.
+    static let pipSingleLineKey = "pipSingleLine"
 
     private static let log = Logger(subsystem: "com.praveetgupta.driveverse", category: "pipeline")
 
@@ -336,6 +338,12 @@ final class AppModel: ObservableObject {
 #endif
     }
 
+    /// Applies the single-line / two-line floating lyrics mode.
+    func setPiPSingleLine(_ singleLine: Bool) {
+        UserDefaults.standard.set(singleLine, forKey: Self.pipSingleLineKey)
+        syncLiveActivity()
+    }
+
 #if os(iOS)
     private var pipLyricsEnabled: Bool {
         UserDefaults.standard.object(forKey: Self.pipLyricsEnabledKey) as? Bool ?? false
@@ -343,8 +351,9 @@ final class AppModel: ObservableObject {
 
     private func currentPiPContent() -> PiPLyricsContent {
         let showTranslation = UserDefaults.standard.object(forKey: Self.showTranslationKey) as? Bool ?? true
+        let singleLine = UserDefaults.standard.bool(forKey: Self.pipSingleLineKey)
         return PiPLyricsContent.make(
-            state: nowPlaying, position: position, showTranslation: showTranslation
+            state: nowPlaying, position: position, showTranslation: showTranslation, singleLine: singleLine
         )
     }
 

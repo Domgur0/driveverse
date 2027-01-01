@@ -12,6 +12,7 @@ struct SettingsView: View {
     @AppStorage(AppModel.showTranslationKey) private var showTranslation: Bool = true
     @AppStorage(AppModel.showRomanizationKey) private var showRomanization: Bool = false
     @AppStorage(AppModel.pipLyricsEnabledKey) private var pipLyricsEnabled: Bool = false
+    @AppStorage(AppModel.pipSingleLineKey) private var pipSingleLine: Bool = false
     @State private var spotifyClientID = ""
     @State private var didLoadSpotifyClientID = false
     @State private var spotifyMessage: (text: String, isSuccess: Bool)?
@@ -95,10 +96,17 @@ struct SettingsView: View {
                         model.setPiPLyricsEnabled(newValue)
                     }
                 ))
+                Toggle("Single-line floating lyrics", isOn: Binding(
+                    get: { pipSingleLine },
+                    set: { newValue in
+                        pipSingleLine = newValue
+                        model.setPiPSingleLine(newValue)
+                    }
+                ))
             } header: {
                 Text("Lyrics playback")
             } footer: {
-                Text("Positive offset makes lyrics appear earlier, negative later — handy when a source's timing drifts or the device adds delay. Translations appear as a secondary line when the provider returns one. Floating lyrics shows the current line and its translation in a Picture-in-Picture window over other apps; closing that window turns it off. It uses the audio background mode to keep running.")
+                Text("Positive offset makes lyrics appear earlier, negative later — handy when a source's timing drifts or the device adds delay. Translations appear as a secondary line when the provider returns one. Floating lyrics shows the current line and its translation in a Picture-in-Picture window over other apps; closing that window turns it off. It uses the audio background mode to keep running. Single-line floating lyrics shows only the current line.")
             }
 
             Section {

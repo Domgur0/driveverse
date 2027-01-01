@@ -84,7 +84,7 @@ It doesn't play any music of its own, it isn't a full CarPlay app, and it never 
 - **In-app full-screen lyrics** with translation/romanization sub-lines, a source capsule in the toolbar and a search button for manual lyrics.
 - **Home hero card** showing the current line, translation/romanization and next line.
 - **Live Activity** on the lock screen and Dynamic Island, mirrored onto **CarPlay** on iOS 26 (the Live Activity is the CarPlay experience — no CarPlay entitlement or templates).
-- **Floating Picture-in-Picture lyrics**: a dark, compact 5:1 bar over other apps showing only the current line plus its translation (or the next line). Closing the window turns the toggle off. Uses the `audio` background mode to keep running.
+- **Floating Picture-in-Picture lyrics**: a dark, compact 5:1 bar over other apps showing only the current line plus its translation (or the next line), with an optional single-line mode. Closing the window turns the toggle off. Uses the `audio` background mode to keep running.
 
 ### Drive Mode
 - Keeps DriveVerse alive in the background with a low-power location session so Live Activity / CarPlay lyrics keep updating. Locations are discarded immediately and never stored.
@@ -206,7 +206,7 @@ Why location and not the old "play silent audio" trick? Because iOS specifically
 ## Floating lyrics (Picture in Picture)
 
 - Enable **Settings → Lyrics playback → Floating lyrics (Picture in Picture)** while the app is in the foreground.
-- A dark rounded bar (5:1 video, 960×192 rendered) floats over other apps and can be dragged anywhere, e.g. above the dock. It shows only two lines: the current line and its translation (or the next line when there is no translation / translation is off).
+- A dark rounded bar (5:1 video, 960×192 rendered) floats over other apps and can be dragged anywhere, e.g. above the dock. It shows only two lines: the current line and its translation (or the next line when there is no translation / translation is off). Turn on **Single-line floating lyrics** under **Settings → Lyrics playback** to show only the current line with larger text.
 - Closing the PiP window with its X turns the setting off; turning the setting off stops the window.
 - It runs a silent, looped audio session (`.playback`, `.mixWithOthers`) so PiP keeps updating in the background; the `audio` background mode is enabled in Info.plist. Play/pause controls on the PiP window never touch your music.
 - This is the same approach other iOS lyric apps use (Lyricify Mobile's desktop lyrics are also Picture-in-Picture on iOS 15+).

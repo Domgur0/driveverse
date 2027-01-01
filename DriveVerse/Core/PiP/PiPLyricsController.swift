@@ -13,10 +13,13 @@ struct PiPLyricsContent: Equatable {
     let nextLine: String?
     let translation: String?
     let isPlaying: Bool
+    /// Single-line mode: show only the current lyric line.
+    let singleLine: Bool
 
     /// Secondary line: translation when enabled and present, otherwise the
-    /// next lyric line (the PiP window always shows two lines).
+    /// next lyric line. Nil in single-line mode.
     var secondaryLine: String? {
+        if singleLine { return nil }
         if let translation, !translation.isEmpty { return translation }
         if let nextLine, !nextLine.isEmpty { return nextLine }
         return nil
@@ -25,13 +28,14 @@ struct PiPLyricsContent: Equatable {
     static func make(
         state: NowPlayingState?,
         position: LyricsPosition?,
-        showTranslation: Bool
+        showTranslation: Bool,
+        singleLine: Bool = false
     ) -> PiPLyricsContent {
         guard let state else {
             return PiPLyricsContent(
                 title: "", artist: "",
                 currentLine: String(localized: "♪ Waiting for music…", locale: AppLanguage.currentLocale),
-                nextLine: nil, translation: nil, isPlaying: false
+                nextLine: nil, translation: nil, isPlaying: false, singleLine: singleLine
             )
         }
         let translation = showTranslation ? position?.currentTranslation : nil
@@ -41,7 +45,8 @@ struct PiPLyricsContent: Equatable {
             currentLine: position?.currentLine ?? "♪ \(state.title)",
             nextLine: position?.nextLine,
             translation: translation,
-            isPlaying: state.isPlaying
+            isPlaying: state.isPlaying,
+            singleLine: singleLine
         )
     }
 }
@@ -102,8 +107,11 @@ enum PiPLyricsRenderer {
         let secondaryText = content.secondaryLine ?? ""
 
         // Bar-style layout: one line per row, font shrinks to fit the width.
+        let primarySizes: [CGFloat] = content.singleLine
+            ? [72, 64, 56, 48, 40]
+            : [60, 54, 48, 42, 36]
         let primaryFont = Self.fittedFont(
-            content.currentLine, sizes: [60, 54, 48, 42, 36], weight: .bold, maxWidth: maxWidth
+            content.currentLine, sizes: primarySizes, weight: .bold, maxWidth: maxWidth
         )
         let secondaryFont = Self.fittedFont(
             secondaryText, sizes: [36, 32, 28, 24], weight: .regular, maxWidth: maxWidth

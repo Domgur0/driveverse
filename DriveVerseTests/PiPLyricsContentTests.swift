@@ -65,6 +65,15 @@ import Testing
         #expect(content.secondaryLine == "Hello")
     }
 
+    @Test func singleLineDropsSecondaryLine() {
+        let content = PiPLyricsContent.make(
+            state: makeState(), position: makePosition(), showTranslation: true, singleLine: true
+        )
+        #expect(content.singleLine)
+        #expect(content.currentLine == "Hello")
+        #expect(content.secondaryLine == nil)
+    }
+
     @Test func rendererProducesExpectedPixelBuffer() {
         let content = PiPLyricsContent.make(state: makeState(), position: makePosition(), showTranslation: true)
         let buffer = PiPLyricsRenderer.render(content)
@@ -76,6 +85,18 @@ import Testing
                 from: buffer,
                 presentationTime: CMTime(value: 1, timescale: 600)
             ) != nil)
+        }
+    }
+
+    @Test func rendererHandlesSingleLine() {
+        let content = PiPLyricsContent.make(
+            state: makeState(), position: makePosition(), showTranslation: true, singleLine: true
+        )
+        let buffer = PiPLyricsRenderer.render(content)
+        #expect(buffer != nil)
+        if let buffer {
+            #expect(CVPixelBufferGetWidth(buffer) == 960)
+            #expect(CVPixelBufferGetHeight(buffer) == 192)
         }
     }
 }
