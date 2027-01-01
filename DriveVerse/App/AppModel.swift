@@ -54,6 +54,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var appleMusicAuth: MediaAuthStatus = .unknown
     @Published private(set) var spotifyConnected = false
     @Published private(set) var spotifyNeedsReconnect = false
+    /// Mirrors `SpotifyAuth.clientID` and `hasSavedClientID` so views that only
+    /// observe AppModel (Home, Settings) refresh immediately when the ID changes.
+    @Published private(set) var spotifyClientID: String? = nil
+    @Published private(set) var spotifyHasClientID = false
+    @Published private(set) var spotifyHasSavedClientID = false
     @Published var errorMessage: String?
     /// ActivityKit toggles in Settings, mirrored so the Home setup card can
     /// point at anything that would freeze the lyric tile in the background.
@@ -241,14 +246,18 @@ final class AppModel: ObservableObject {
     // MARK: Actions
 
 #if os(iOS)
-    func connectSpotify() async {
+    @discardableResult
+    func connectSpotify() async -> Bool {
         do {
             try await spotifyAuth.connect()
             errorMessage = nil
+            return true
         } catch SpotifyAuthError.missingClientID {
             errorMessage = String(localized: "No Spotify Client ID. Enter one in Settings → Spotify.", locale: AppLanguage.currentLocale)
+            return false
         } catch {
             errorMessage = String(localized: "Spotify connection failed. Try again.", locale: AppLanguage.currentLocale)
+            return false
         }
     }
 #endif
@@ -259,7 +268,8 @@ final class AppModel: ObservableObject {
 
     /// Updates the Spotify Client ID at runtime from Settings, so a
     /// pre-built IPA can connect Spotify without rebuilding.
-    func updateSpotifyClientID(_ id: String) {
+    @discardableResult
+    func updateSpotifyClientID(_ id: String) -> Bool {
         spotifyAuth.updateClientID(id)
     }
 
@@ -391,6 +401,15 @@ final class AppModel: ObservableObject {
             .store(in: &cancellables)
         spotifyAuth.$needsReconnect
             .sink { [weak self] in self?.spotifyNeedsReconnect = $0 }
+            .store(in: &cancellables)
+        spotifyAuth.$clientID
+            .sink { [weak self] id in
+                self?.spotifyClientID = id
+                self?.spotifyHasClientID = id != nil
+            }
+            .store(in: &cancellables)
+        spotifyAuth.$hasSavedClientID
+            .sink { [weak self] saved in self?.spotifyHasSavedClientID = saved }
             .store(in: &cancellables)
 
 #if os(iOS)

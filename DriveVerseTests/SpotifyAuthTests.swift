@@ -194,7 +194,7 @@ extension HTTPStubbedTests {
 private final class InMemorySpotifyClientIDStore: SpotifyClientIDStoring {
     var id: String?
     func load() -> String? { id }
-    func save(_ id: String) { self.id = id }
+    func save(_ id: String) -> Bool { self.id = id; return true }
     func clear() { id = nil }
 }
 
@@ -205,6 +205,7 @@ private final class InMemorySpotifyClientIDStore: SpotifyClientIDStoring {
         let auth = SpotifyAuth(store: InMemoryTokenStore(), clientIDStore: store)
         #expect(auth.clientID == "saved-id")
         #expect(auth.hasClientID)
+        #expect(auth.hasSavedClientID)
     }
 
     @MainActor @Test func explicitClientIDWinsOverSaved() {
@@ -224,9 +225,49 @@ private final class InMemorySpotifyClientIDStore: SpotifyClientIDStoring {
         #expect(auth.clientID == "my-client")
         #expect(store.id == "my-client")
         #expect(auth.hasClientID)
+        #expect(auth.hasSavedClientID)
 
         auth.updateClientID("")
         #expect(store.id == nil)
         #expect(auth.clientID == SecretsLoader.spotifyClientID)
+        #expect(!auth.hasSavedClientID)
+    }
+
+    @MainActor @Test func savedClientIDSurvivesNewAuthInstance() {
+        let store = InMemorySpotifyClientIDStore()
+        let first = SpotifyAuth(store: InMemoryTokenStore(), clientIDStore: store)
+        #expect(first.updateClientID("persisted-id"))
+        #expect(first.clientID == "persisted-id")
+
+        let second = SpotifyAuth(store: InMemoryTokenStore(), clientIDStore: store)
+        #expect(second.clientID == "persisted-id")
+        #expect(second.hasSavedClientID)
+    }
+
+    @Test func userDefaultsStoreRoundTripAndMigration() {
+        let suite = "driveverse-clientid-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = SpotifyClientIDStore(
+            userDefaults: defaults, legacyLoad: { nil }, legacyClear: {}
+        )
+        #expect(store.load() == nil)
+        #expect(store.save("abcdef123456"))
+        #expect(store.load() == "abcdef123456")
+        #expect(SpotifyClientIDStore(
+            userDefaults: defaults, legacyLoad: { nil }, legacyClear: {}
+        ).load() == "abcdef123456")
+        store.clear()
+        #expect(store.load() == nil)
+
+        // A value saved by older builds in the Keychain migrates once.
+        let migrated = SpotifyClientIDStore(
+            userDefaults: defaults,
+            legacyLoad: { "legacy-client-id" },
+            legacyClear: {}
+        )
+        #expect(migrated.load() == "legacy-client-id")
+        #expect(defaults.string(forKey: SpotifyClientIDStore.defaultsKey) == "legacy-client-id")
     }
 }

@@ -157,24 +157,68 @@ final class SpotifyWebCookieStore {
 /// the built-in `Secrets.plist` value remains the default fallback.
 protocol SpotifyClientIDStoring: AnyObject {
     func load() -> String?
-    func save(_ id: String)
+    func save(_ id: String) -> Bool
     func clear()
 }
 
 final class SpotifyClientIDStore: SpotifyClientIDStoring {
-    private let service = "com.praveetgupta.driveverse.spotify-clientid"
-    private let account = "clientID"
+    /// A Spotify Client ID is a public identifier, not a secret (it appears
+    /// in the authorization URL), so UserDefaults is the primary store.
+    static let defaultsKey = "spotifyClientID"
 
-    private var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
+    private let defaults: UserDefaults
+    private let legacyLoad: () -> String?
+    private let legacyClear: () -> Void
+
+    init(
+        userDefaults: UserDefaults = .standard,
+        legacyLoad: (() -> String?)? = nil,
+        legacyClear: (() -> Void)? = nil
+    ) {
+        self.defaults = userDefaults
+        self.legacyLoad = legacyLoad ?? Self.loadLegacyKeychain
+        self.legacyClear = legacyClear ?? Self.clearLegacyKeychain
     }
 
     func load() -> String? {
-        var request = query
+        if let id = defaults.string(forKey: Self.defaultsKey), !id.isEmpty {
+            return id
+        }
+        // Migrate a value saved by earlier builds (Keychain).
+        if let legacy = legacyLoad(), !legacy.isEmpty {
+            defaults.set(legacy, forKey: Self.defaultsKey)
+            legacyClear()
+            return legacy
+        }
+        return nil
+    }
+
+    func save(_ id: String) -> Bool {
+        defaults.set(id, forKey: Self.defaultsKey)
+        let stored = defaults.string(forKey: Self.defaultsKey) == id
+        if stored {
+            legacyClear()
+        }
+        return stored
+    }
+
+    func clear() {
+        defaults.removeObject(forKey: Self.defaultsKey)
+        legacyClear()
+    }
+
+    // MARK: - Legacy Keychain migration
+
+    private static var legacyQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.praveetgupta.driveverse.spotify-clientid",
+            kSecAttrAccount as String: "clientID",
+        ]
+    }
+
+    private static func loadLegacyKeychain() -> String? {
+        var request = legacyQuery
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
@@ -185,17 +229,8 @@ final class SpotifyClientIDStore: SpotifyClientIDStoring {
         return id
     }
 
-    func save(_ id: String) {
-        guard let data = id.data(using: .utf8) else { return }
-        SecItemDelete(query as CFDictionary)
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(item as CFDictionary, nil)
-    }
-
-    func clear() {
-        SecItemDelete(query as CFDictionary)
+    private static func clearLegacyKeychain() {
+        SecItemDelete(legacyQuery as CFDictionary)
     }
 }
 
@@ -320,6 +355,9 @@ final class SpotifyAuth: NSObject, ObservableObject {
 
     /// Active Client ID: user-entered (Settings) or built-in from Secrets.plist.
     @Published private(set) var clientID: String?
+    /// True when `clientID` comes from the value the user saved on this device
+    /// (as opposed to the built-in Secrets.plist value).
+    @Published private(set) var hasSavedClientID: Bool
     private let store: TokenStore
     private let clientIDStore: SpotifyClientIDStoring
     private let tokenClient: SpotifyTokenClient
@@ -336,8 +374,10 @@ final class SpotifyAuth: NSObject, ObservableObject {
         self.store = store
         self.clientIDStore = clientIDStore
         self.tokenClient = SpotifyTokenClient(session: session)
-        // Priority: explicit value (tests) → user-saved Keychain → built-in Secrets.plist
-        self.clientID = clientID ?? clientIDStore.load() ?? SecretsLoader.spotifyClientID
+        // Priority: explicit value (tests) → user-saved preferences → built-in Secrets.plist
+        let storedID = clientIDStore.load()
+        self.clientID = clientID ?? storedID ?? SecretsLoader.spotifyClientID
+        self.hasSavedClientID = storedID != nil
         self.isConnected = store.load() != nil
         super.init()
     }
@@ -346,15 +386,20 @@ final class SpotifyAuth: NSObject, ObservableObject {
 
     /// Updates the active Client ID at runtime. Empty input clears the saved
     /// value and falls back to the built-in Secrets.plist value (if any).
-    func updateClientID(_ id: String) {
+    /// Returns false when the value could not be persisted.
+    @discardableResult
+    func updateClientID(_ id: String) -> Bool {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             clientIDStore.clear()
             clientID = SecretsLoader.spotifyClientID
-        } else {
-            clientIDStore.save(trimmed)
-            clientID = trimmed
+            hasSavedClientID = false
+            return true
         }
+        guard clientIDStore.save(trimmed) else { return false }
+        clientID = trimmed
+        hasSavedClientID = true
+        return true
     }
 
     func disconnect() {

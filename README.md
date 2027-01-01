@@ -144,7 +144,7 @@ The build needs this file to exist (the Xcode project references it as a resourc
 cp DriveVerse/Resources/Secrets.example.plist DriveVerse/Resources/Secrets.plist
 ```
 
-You do **not** have to put a real Client ID in it. **Settings → Spotify → Spotify Client ID** lets you paste your ID and tap **Save Client ID**; it is stored in the Keychain and overrides the built-in value, so a pre-built IPA can connect Spotify without rebuilding.
+You do **not** have to put a real Client ID in it. **Settings → Spotify → Spotify Client ID** lets you paste your ID and tap **Save Client ID**; it is stored in the app's preferences on the device (it is a public identifier, not a secret) and overrides the built-in value, so a pre-built IPA can connect Spotify without rebuilding. Saving the ID only enables the Connect button: tap **Connect Spotify** (or **Connect** on the home screen) and finish the Spotify login before playback can be read.
 
 To create an ID:
 
@@ -231,6 +231,7 @@ Everything stays on your phone. There's no backend, no account, and no analytics
 - Song info is read locally (Apple Music) or from your own Spotify account over HTTPS.
 - Only the basic track details (title, artist, album, length) are sent to the enabled lyrics providers to look up lyrics.
 - Spotify login token, Spotify Web credential (`sp_dc` / Bearer) and the Spicy Lyrics key are stored in the iOS Keychain.
+- The Spotify Client ID (a public identifier) is stored in the app's preferences on the device.
 - Lyrics are cached on disk for up to 30 days. Settings → Clear lyrics cache wipes them. Manual overrides live in Application Support.
 - Drive Mode's location fixes are discarded immediately — nothing is saved or transmitted.
 - Lyric romanization happens on the device; provider diagnostics are in-memory only.

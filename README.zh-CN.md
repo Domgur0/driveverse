@@ -144,7 +144,7 @@ Xcode 工程已提交，可直接打开 `DriveVerse.xcodeproj`。（如果增删
 cp DriveVerse/Resources/Secrets.example.plist DriveVerse/Resources/Secrets.plist
 ```
 
-**设置 → Spotify → Spotify Client ID** 可以直接粘贴你的 ID 并点「保存 Client ID」：它保存在 Keychain 中，优先于内置值，因此预构建的 IPA 无需重新编译也能连接 Spotify。
+**设置 → Spotify → Spotify Client ID** 可以直接粘贴你的 ID 并点「保存 Client ID」：它保存在本设备的应用偏好中（Client ID 是公开标识，并非密钥），优先于内置值，因此预构建的 IPA 无需重新编译也能连接 Spotify。保存 ID 只会启用连接按钮：还需要点击 **连接 Spotify**（或主页的 **连接**）并完成 Spotify 登录，之后才能读取播放。
 
 创建 ID 的步骤：
 
@@ -231,6 +231,7 @@ iOS 会在锁屏或切到其他 App 几秒后冻结应用，歌词也会随之�
 - 歌曲信息本地读取（Apple Music）或通过 HTTPS 从你自己的 Spotify 账号读取。
 - 只向已启用的歌词来源发送基本曲目信息（歌名、歌手、专辑、时长）。
 - Spotify 登录令牌、Spotify Web 凭据（`sp_dc` / Bearer）和 Spicy Lyrics 密钥保存在 iOS Keychain。
+- Spotify Client ID（公开标识）保存在本设备的应用偏好中。
 - 歌词本地缓存最多 30 天；设置 → 清除歌词缓存可清空；手动覆盖保存在 Application Support。
 - 驾驶模式的位置信息立即丢弃，不保存、不上传。
 - 罗马音在设备上生成；来源诊断仅保存在内存中。

@@ -72,7 +72,7 @@ struct HeroCard: View {
                 }
                 Text("Nothing playing")
                     .font(.title2.bold())
-                Text("Start a song in Apple Music or Spotify — DriveVerse picks it up automatically.")
+                Text("Play a song in Apple Music — or connect Spotify in Settings, then play there.")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.75))
             }

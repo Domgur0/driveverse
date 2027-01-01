@@ -12,8 +12,10 @@ struct SettingsView: View {
     @AppStorage(AppModel.showTranslationKey) private var showTranslation: Bool = true
     @AppStorage(AppModel.showRomanizationKey) private var showRomanization: Bool = false
     @AppStorage(AppModel.pipLyricsEnabledKey) private var pipLyricsEnabled: Bool = false
-    @State private var spotifyClientID = SpotifyClientIDStore().load() ?? ""
-    @State private var clientIDMessage: (text: String, isSuccess: Bool)?
+    @State private var spotifyClientID = ""
+    @State private var didLoadSpotifyClientID = false
+    @State private var spotifyMessage: (text: String, isSuccess: Bool)?
+    @State private var isConnectingSpotify = false
     @State private var exportDocument: SettingsBackupDocument?
     @State private var isExporting = false
     @State private var isImportingBackup = false
@@ -137,6 +139,20 @@ struct SettingsView: View {
                     Slider(value: $pollInterval, in: 3...10, step: 1)
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    Group {
+                        if model.spotifyHasSavedClientID,
+                           let id = model.spotifyClientID, !id.isEmpty {
+                            Label("Saved Client ID: \(maskedClientID(id))", systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        } else if model.spotifyHasClientID {
+                            Label("Using the built-in Client ID", systemImage: "checkmark.circle")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Label("No Client ID saved", systemImage: "exclamationmark.circle")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.caption)
                     Text("Spotify Client ID")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -149,8 +165,12 @@ struct SettingsView: View {
                     HStack {
                         Button("Save Client ID") {
                             let clean = spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines)
-                            model.updateSpotifyClientID(clean)
-                            clientIDMessage = (String(localized: "Client ID saved.", locale: locale), true)
+                            if model.updateSpotifyClientID(clean) {
+                                spotifyClientID = clean
+                                spotifyMessage = (String(localized: "Client ID saved on this device.", locale: locale), true)
+                            } else {
+                                spotifyMessage = (String(localized: "Couldn't save Client ID. Try again.", locale: locale), false)
+                            }
                         }
                         .disabled(spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
@@ -159,22 +179,50 @@ struct SettingsView: View {
                         if !spotifyClientID.isEmpty {
                             Button("Clear", role: .destructive) {
                                 spotifyClientID = ""
-                                model.updateSpotifyClientID("")
-                                clientIDMessage = nil
+                                if model.updateSpotifyClientID("") {
+                                    spotifyMessage = (String(localized: "Client ID cleared.", locale: locale), true)
+                                } else {
+                                    spotifyMessage = (String(localized: "Couldn't clear Client ID. Try again.", locale: locale), false)
+                                }
                             }
                         }
                     }
-                    if let clientIDMessage {
-                        Label(clientIDMessage.text, systemImage: clientIDMessage.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(clientIDMessage.isSuccess ? .green : .red)
+                    if let spotifyMessage {
+                        Label(spotifyMessage.text, systemImage: spotifyMessage.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(spotifyMessage.isSuccess ? .green : .red)
                             .font(.footnote)
                     }
-                    if spotifyClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                       SecretsLoader.spotifyClientID != nil {
-                        Text("Using the built-in Client ID")
-                            .font(.caption)
+                    if model.spotifyConnected {
+                        Label("Spotify connected.", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .font(.footnote)
+                    } else if model.spotifyNeedsReconnect {
+                        Text("Session expired")
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+#if os(iOS)
+                    if model.spotifyHasClientID && !model.spotifyConnected {
+                        Button(isConnectingSpotify ? "Connecting…" : "Connect Spotify") {
+                            isConnectingSpotify = true
+                            spotifyMessage = nil
+                            Task {
+                                let ok = await model.connectSpotify()
+                                await MainActor.run {
+                                    isConnectingSpotify = false
+                                    if ok {
+                                        spotifyMessage = (String(localized: "Spotify connected.", locale: locale), true)
+                                    } else {
+                                        let message = model.errorMessage
+                                            ?? String(localized: "Spotify connection failed. Try again.", locale: locale)
+                                        spotifyMessage = (message, false)
+                                    }
+                                }
+                            }
+                        }
+                        .disabled(isConnectingSpotify)
+                    }
+#endif
                 }
                 .padding(.vertical, 4)
                 if model.spotifyConnected {
@@ -185,7 +233,7 @@ struct SettingsView: View {
             } header: {
                 Text("Spotify")
             } footer: {
-                Text("How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device and overrides any built-in value.")
+                Text("How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device. Saving the ID only enables the Connect button: you must tap Connect Spotify and finish the login before Spotify playback and lyrics can be read.")
             }
 
             Section {
@@ -248,6 +296,11 @@ struct SettingsView: View {
         .fileImporter(isPresented: $isImportingBackup, allowedContentTypes: [.json]) { result in
             handleImportBackup(result)
         }
+        .onAppear {
+            guard !didLoadSpotifyClientID else { return }
+            didLoadSpotifyClientID = true
+            spotifyClientID = model.spotifyHasSavedClientID ? (model.spotifyClientID ?? "") : ""
+        }
 #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
@@ -265,6 +318,10 @@ struct SettingsView: View {
 
     private var offsetLabel: String {
         String(format: "%+.2f s", Double(lyricOffsetMs) / 1000)
+    }
+
+    private func maskedClientID(_ id: String) -> String {
+        id.count > 4 ? "••••" + id.suffix(4) : "••••"
     }
 
     private func handleImportBackup(_ result: Result<URL, Error>) {

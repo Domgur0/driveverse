@@ -27,7 +27,7 @@
 /* Now playing / lyrics */
 "Full lyrics ›" = "完整歌词 ›";
 "Nothing playing" = "未在播放";
-"Start a song in Apple Music or Spotify — DriveVerse picks it up automatically." = "在 Apple Music 或 Spotify 中播放歌曲 — DriveVerse 会自动识别。";
+"Play a song in Apple Music — or connect Spotify in Settings, then play there." = "在 Apple Music 中播放歌曲；或在设置中连接 Spotify 后在那里播放。";
 "Play a song and lyrics show up here" = "播放歌曲后，歌词会显示在这里";
 "Finding lyrics…" = "正在查找歌词…";
 "Lyrics available (not synced)" = "有歌词（未同步）";
@@ -56,7 +56,7 @@
 "Poll interval" = "轮询间隔";
 "%lld s" = "%lld 秒";
 "Disconnect Spotify" = "断开 Spotify";
-"How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device and overrides any built-in value." = "DriveVerse 向 Spotify 查询当前播放内容的频率。越低响应越快，越高越省电、省 API 配额。两次查询之间，歌词时间在本地推算。在 developer.spotify.com/dashboard 创建应用后，把 Client ID 粘贴到上面，并把 driveverse://callback 加为 Redirect URI——不需要 client secret。Client ID 保存在本设备上，优先于内置值。";
+"How often DriveVerse asks Spotify what's playing. Lower is snappier; higher saves battery and API quota. Between reports, lyric timing is extrapolated locally. Paste the Client ID from your app at developer.spotify.com/dashboard and add driveverse://callback as a Redirect URI — no client secret is needed. The ID is stored on this device. Saving the ID only enables the Connect button: you must tap Connect Spotify and finish the login before Spotify playback and lyrics can be read." = "DriveVerse 向 Spotify 查询当前播放内容的频率。越低响应越快，越高越省电、省 API 配额。两次查询之间，歌词时间在本地推算。在 developer.spotify.com/dashboard 创建应用后，把 Client ID 粘贴到上面，并把 driveverse://callback 加为 Redirect URI——不需要 client secret。Client ID 保存在本设备上。保存 ID 只是启用「连接 Spotify」按钮：还必须点击它并完成登录，之后才能读取 Spotify 播放和歌词。";
 "Clear lyrics cache" = "清除歌词缓存";
 "Cache cleared" = "缓存已清除";
 "Lyrics are fetched from the enabled providers and cached on this device for at most 30 days." = "歌词从已启用的来源获取，并在本设备上最多缓存 30 天。";
@@ -194,3 +194,15 @@
 "Clear" = "清除";
 "Client ID saved." = "Client ID 已保存。";
 "Using the built-in Client ID" = "正在使用内置 Client ID";
+
+/* Client ID persistence / Spotify connect status */
+"Ready to connect" = "可连接";
+"Saved Client ID: %@" = "已保存 Client ID：%@";
+"No Client ID saved" = "未保存 Client ID";
+"Connecting…" = "连接中…";
+"Connect Spotify" = "连接 Spotify";
+"Spotify connected." = "Spotify 已连接。";
+"Client ID saved on this device." = "Client ID 已保存在本设备。";
+"Couldn't save Client ID. Try again." = "无法保存 Client ID，请重试。";
+"Client ID cleared." = "Client ID 已清除。";
+"Couldn't clear Client ID. Try again." = "无法清除 Client ID，请重试。";

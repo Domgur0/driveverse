@@ -142,7 +142,7 @@ private struct SourcesCard: View {
                 .frame(width: 24)
             Text("Spotify")
             Spacer()
-            if !model.spotifyAuth.hasClientID {
+            if !model.spotifyHasClientID {
                 Text("Set a Client ID in Settings")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -156,6 +156,9 @@ private struct SourcesCard: View {
                     .foregroundStyle(.green)
                     .font(.subheadline)
             } else {
+                Text("Ready to connect")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 connectButton(title: "Connect")
             }
         }
